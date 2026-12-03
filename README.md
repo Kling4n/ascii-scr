@@ -15,9 +15,7 @@ in text characters. A slow underwater ambient loop plays along.
 brew install --cask a0s/ascii-reef/ascii-reef
 ```
 
-Then open **System Settings → Wallpaper → Screen Saver…** (on macOS 13 it is
-**System Settings → Screen Saver**), scroll down to **Other** and pick
-**ASCII Reef**.
+Then turn it on. See [Turn it on](#turn-it-on) for the steps with pictures.
 
 There is no video inside. The fish and the anemone are simulated on every frame,
 drawn into a grid of character cells and put on screen with Metal, so the fish
@@ -62,6 +60,28 @@ It needs macOS 13 or later and runs on Apple silicon and Intel.
 
 To remove it: `brew uninstall --cask ascii-reef`, or delete
 `~/Library/Screen Savers/AsciiReef.saver`.
+
+## Turn it on
+
+On macOS 14 and later the screen saver lives inside the wallpaper settings.
+
+1. Open **System Settings → Wallpaper** and click **Screen Saver…** under the
+   wallpaper preview.
+
+   <img src="docs/settings-wallpaper.png" width="400"
+        alt="Wallpaper settings with the Screen Saver button under the preview">
+
+2. Next to **Use Screen Saver** choose **Custom**.
+3. Scroll the list all the way down to **Other**. **ASCII Reef** is usually the
+   last one there. Click it, then **Done**.
+
+   <img src="docs/settings-screensaver.png" width="480"
+        alt="Screen saver settings: Custom selected and ASCII Reef picked in the Other row">
+
+On macOS 13 it is **System Settings → Screen Saver**, then **Other** at the
+bottom of the list.
+
+To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
