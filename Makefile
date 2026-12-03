@@ -12,16 +12,28 @@ INSTALL_DIR := $(HOME)/Library/Screen Savers
 # Signing. The default is an ad-hoc signature, which is enough for a copy you
 # build yourself. For a copy other people download, pass a Developer ID:
 #   make notarize SIGN_ID="Developer ID Application: Your Name (TEAMID)"
-# after `xcrun notarytool store-credentials ascii-reef` has saved a profile.
+# Notarization uses an App Store Connect API key when NOTARY_KEY is set
+# (with NOTARY_KEY_ID and NOTARY_ISSUER), otherwise a profile saved with
+# `xcrun notarytool store-credentials ascii-reef`.
+# SIGN_KEYCHAIN picks the keychain that holds the identity.
 SIGN_ID        ?= -
+SIGN_KEYCHAIN  ?=
 NOTARY_PROFILE ?= ascii-reef
+NOTARY_KEY     ?=
+NOTARY_KEY_ID  ?=
+NOTARY_ISSUER  ?=
 ifeq ($(SIGN_ID),-)
 SIGN_FLAGS := --force --sign -
 else
-SIGN_FLAGS := --force --options runtime --timestamp --sign "$(SIGN_ID)"
+SIGN_FLAGS := --force --options runtime --timestamp --sign "$(SIGN_ID)" $(if $(SIGN_KEYCHAIN),--keychain "$(SIGN_KEYCHAIN)")
+endif
+ifneq ($(NOTARY_KEY),)
+NOTARY_AUTH := --key "$(NOTARY_KEY)" --key-id "$(NOTARY_KEY_ID)" --issuer "$(NOTARY_ISSUER)"
+else
+NOTARY_AUTH := --keychain-profile "$(NOTARY_PROFILE)"
 endif
 
-.PHONY: all saver install uninstall run check music thumbnail frame promo zip notarize clean
+.PHONY: all saver install uninstall run check music thumbnail frame promo zip notarize dmg clean
 
 all: saver
 
@@ -107,10 +119,48 @@ zip: $(SAVER)
 # sign with SIGN_ID, send to Apple, staple the ticket, zip again
 notarize: zip
 	@if [ "$(SIGN_ID)" = "-" ]; then echo "set SIGN_ID to a Developer ID Application identity"; exit 1; fi
-	xcrun notarytool submit build/$(NAME).saver.zip --keychain-profile "$(NOTARY_PROFILE)" --wait
+	xcrun notarytool submit build/$(NAME).saver.zip $(NOTARY_AUTH) --wait
 	xcrun stapler staple $(SAVER)
 	cd build && rm -f $(NAME).saver.zip && ditto -c -k --keepParent $(NAME).saver $(NAME).saver.zip
+	xcrun stapler validate $(SAVER)
 	spctl --assess --type install -vv $(SAVER) || true
+
+# a disk image for people who install apps by dragging: the saver, a link to
+# /Library/Screen Savers and a background that says what to do. Run it after
+# `make notarize` so the saver inside already carries its ticket; with SIGN_ID
+# set the image itself is signed, notarized and stapled too.
+DMG := build/$(NAME).dmg
+
+build/dmg-background: Tools/dmg/main.swift
+	@mkdir -p build
+	$(SWIFTC) -O -swift-version 5 Tools/dmg/main.swift -o $@
+
+build/dmg-bg.tiff: build/reef-render build/dmg-background
+	build/reef-render --size 660x420 --scale 2 --times 14.5 --no-hud --out build/dmg-frame.png
+	build/dmg-background build/dmg-frame.png build/dmg-bg.png 1
+	build/dmg-background build/dmg-frame.png build/dmg-bg@2x.png 2
+	tiffutil -cathidpicheck build/dmg-bg.png build/dmg-bg@2x.png -out $@
+
+dmg: build/dmg-bg.tiff
+	@test -d $(SAVER) || { echo "build the saver first (make notarize)"; exit 1; }
+	rm -rf build/dmg $(DMG) build/rw.dmg
+	mkdir -p build/dmg/.background
+	cp -R $(SAVER) build/dmg/
+	ln -s "/Library/Screen Savers" "build/dmg/Screen Savers"
+	cp build/dmg-bg.tiff build/dmg/.background/background.tiff
+	hdiutil create -quiet -srcfolder build/dmg -volname "$(NAME)" -fs HFS+ -format UDRW build/rw.dmg
+	hdiutil attach -quiet -nobrowse -noautoopen -mountpoint build/mnt build/rw.dmg
+	osascript Tools/dmg/layout.applescript "$(CURDIR)/build/mnt" "$(NAME).saver"
+	sync; hdiutil detach -quiet build/mnt
+	hdiutil convert -quiet build/rw.dmg -format UDZO -imagekey zlib-level=9 -o $(DMG)
+	rm -f build/rw.dmg
+	@if [ "$(SIGN_ID)" != "-" ]; then \
+		codesign --force --timestamp --sign "$(SIGN_ID)" $(if $(SIGN_KEYCHAIN),--keychain "$(SIGN_KEYCHAIN)") $(DMG) && \
+		xcrun notarytool submit $(DMG) $(NOTARY_AUTH) --wait && \
+		xcrun stapler staple $(DMG) && \
+		spctl --assess --type open --context context:primary-signature -vv $(DMG); \
+	fi
+	@echo "built $(DMG)"
 
 clean:
 	rm -rf build

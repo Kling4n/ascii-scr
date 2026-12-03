@@ -11,3 +11,5 @@ First release.
 - Layouts for landscape and portrait displays; each display has its own fish.
 - A generated ambient loop, 192 seconds, seamless.
 - Options: music on or off, volume, status line.
+- Signed with a Developer ID and notarized. Ships as a Homebrew cask, a disk
+  image and a zip.

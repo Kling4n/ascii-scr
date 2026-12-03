@@ -36,16 +36,15 @@ own fish.
 brew install --cask a0s/ascii-reef/ascii-reef
 ```
 
-**By hand.** Download `AsciiReef.saver.zip` from the
-[latest release](https://github.com/a0s/ascii-reef/releases/latest), unzip it and
-double-click `AsciiReef.saver`. The build is not notarized by Apple yet, so macOS
-will refuse a downloaded copy until you clear the quarantine flag:
+**Disk image.** Download `AsciiReef.dmg` from the
+[latest release](https://github.com/a0s/ascii-reef/releases/latest) and open it.
+Double-click **AsciiReef** in the window that appears: macOS installs it and
+opens the Screen Saver settings with it selected. You can also drag it onto the
+**Screen Savers** folder next to it, which installs it for every user on the Mac
+and asks for your password.
 
-```sh
-xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/AsciiReef.saver
-```
-
-Homebrew does this for you.
+The saver and the disk image are signed with a Developer ID and notarized by
+Apple, so macOS opens them without warnings.
 
 **From source.** You need the Xcode Command Line Tools
 (`xcode-select --install`). Full Xcode is not required.
@@ -119,6 +118,7 @@ get a different piece.
 | `make thumbnail` | regenerates the thumbnail shown in System Settings |
 | `make zip` | `build/AsciiReef.saver.zip` |
 | `make notarize SIGN_ID=…` | signs with a Developer ID, notarizes and staples |
+| `make dmg` | `build/AsciiReef.dmg`, signed and notarized as well when `SIGN_ID` is set |
 
 `build/reef-render --text` prints a frame as plain text.
 
