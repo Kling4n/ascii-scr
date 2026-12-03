@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+- No more blank displays. macOS 26 can hand the saver a window that belongs
+  to no screen (seen with a DisplayLink monitor placed above the main one),
+  and nothing a Metal layer draws in such a window ever shows. The frame is
+  now drawn off screen and given to an ordinary layer, which does.
+- The music plays again when the screen saver comes up on its own. Since
+  macOS 26 that happens without ScreenSaverEngine running, which 1.0.1 was
+  waiting for; the System Settings preview still stays silent.
+
 ## 1.0.1
 
 - The music no longer plays from the preview in System Settings. It starts
