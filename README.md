@@ -1,20 +1,53 @@
+<p align="center">
+  <img src="docs/demo.gif" width="820"
+       alt="A clownfish drawn in text characters swims up to the screen, looks out and turns back to its anemone">
+</p>
+
 # ASCII Reef
 
-A macOS screen saver: a clownfish swims around a sea anemone, and the whole
-scene is drawn in text characters. It comes with a slow underwater ambient
-loop.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 
-![ASCII Reef](docs/demo.gif)
+A macOS screen saver. A clownfish lives in a sea anemone, and all of it is drawn
+in text characters. A slow underwater ambient loop plays along.
 
-Nothing here is a video or a pre-rendered animation. The fish, the anemone
-and the water are simulated every frame, drawn into a grid of character cells
-and put on screen with Metal. Each display gets its own fish.
+```sh
+brew install --cask a0s/ascii-reef/ascii-reef
+```
 
-![Screenshot](docs/screenshot.png)
+Then open **System Settings → Screen Saver**, scroll down to **Other** and pick
+**ASCII Reef**.
+
+There is no video inside. The fish and the anemone are simulated on every frame,
+drawn into a grid of character cells and put on screen with Metal, so the fish
+never swims the same way twice. Sometimes it comes right up to the glass, looks
+at you for a few seconds and goes back. With several displays, each one gets its
+own fish.
+
+<p align="center">
+  <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, in front of the anemone">
+</p>
 
 ## Install
 
-You need macOS 13 or later and the Xcode Command Line Tools
+**Homebrew**
+
+```sh
+brew install --cask a0s/ascii-reef/ascii-reef
+```
+
+**By hand.** Download `AsciiReef.saver.zip` from the
+[latest release](https://github.com/a0s/ascii-reef/releases/latest), unzip it and
+double-click `AsciiReef.saver`. The build is not notarized by Apple yet, so macOS
+will refuse a downloaded copy until you clear the quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/AsciiReef.saver
+```
+
+Homebrew does this for you.
+
+**From source.** You need the Xcode Command Line Tools
 (`xcode-select --install`). Full Xcode is not required.
 
 ```sh
@@ -23,79 +56,77 @@ cd ascii-reef
 make install
 ```
 
-Then open **System Settings → Screen Saver**, scroll to **Other** and pick
-**ASCII Reef**.
+`make run` opens the saver in a window if you want a look before installing.
 
-To have a look before installing, `make run` opens the saver in a window.
+It needs macOS 13 or later and runs on Apple silicon and Intel.
 
-If you copy a built `AsciiReef.saver` from another machine, macOS will
-quarantine it. Clear the flag before the first run:
-
-```sh
-xattr -dr com.apple.quarantine ~/Library/Screen\ Savers/AsciiReef.saver
-```
-
-`make uninstall` removes it.
+To remove it: `brew uninstall --cask ascii-reef`, or delete
+`~/Library/Screen Savers/AsciiReef.saver`.
 
 ## Options
 
 The **Options…** button in System Settings has three controls:
 
-- **Play ambient music**: on by default. The small preview in System Settings
-  is always silent.
-- **Volume**
-- **Show the status line**: the `tail 1.3 Hz  speed 0.46  chars 3995` readout
-  in the top left corner.
+- **Play ambient music.** On by default. The small preview in System Settings
+  stays silent either way.
+- **Volume.**
+- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
+  readout in the top left corner.
 
 ## How it works
 
+Everything is drawn into a small depth-buffered rasterizer whose pixels are text
+cells. A 14-inch MacBook gets a grid of about 190 by 62 characters.
+
+Characters are chosen the way you would choose them by hand. A filled surface
+takes a glyph from a ramp that goes from light to heavy: `-=+#@&%8BQ$` on the
+fish, `.:;io08` on the anemone. Anything thin, such as a fin ray or the outline
+of an arm, takes the stroke that runs in its direction: `|`, `/`, `\` or `-`.
+
 | File | What is in it |
 | --- | --- |
-| `Sources/AsciiReef/CellBuffer.swift` | A depth-buffered rasterizer whose pixels are text cells: triangles, strokes, and the pass that finds the rim of each shape. |
-| `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, a bending body and fins made of single rays. |
-| `Sources/AsciiReef/Anemone.swift` | The anemone: each arm is a chain of points that sways in the surge, springs back and moves out of the fish's way. |
-| `Sources/AsciiReef/Scene.swift` | The rest of the water (light shafts, sand, drifting specks, bubbles, sea fans) and the step that turns shaded cells into characters. |
+| `Sources/AsciiReef/CellBuffer.swift` | The rasterizer: triangles, strokes, and the pass that finds the rim of each shape. |
+| `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, the bending body, the face, and fins made of single rays. |
+| `Sources/AsciiReef/Anemone.swift` | The anemone. Each arm is a chain of points that sways in the surge, springs back and moves out of the fish's way. |
+| `Sources/AsciiReef/Scene.swift` | Light shafts, sand, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
 | `Sources/AsciiReef/Renderer.swift` | One full-screen Metal pass that looks each pixel up in a glyph atlas and adds a soft glow. |
-| `Sources/AsciiReef/AsciiReefView.swift` | The `ScreenSaverView` itself. |
+| `Sources/AsciiReef/AsciiReefView.swift` | The `ScreenSaverView`. |
 
-Characters are picked the way you would pick them by hand. Filled surfaces
-use a ramp from light to heavy glyphs (`-=+#@&%8BQ$` for the fish, `.:;io08`
-for the anemone). Anything thin, such as a fin ray or the outline of an arm,
-uses the stroke that runs in its direction: `|`, `/`, `\` or `-`.
-
-The scene costs about 2 ms of CPU per frame on an M-series Mac and runs at
-30 frames per second.
+A frame costs about 2 ms of CPU on an M-series Mac. The saver runs at 30 frames
+per second.
 
 ## The music
 
-`Resources/ambient.m4a` is generated by `Tools/music/main.swift`: slow pads
-in D minor over a low drone, filtered noise for the water, a few glassy
-notes, bubbles and a distant call or two, all in a large reverb. The loop is
-192 seconds long and periodic, so it repeats without a seam.
+`Resources/ambient.m4a` is not a recording. `Tools/music/main.swift` generates
+it: slow pads in D minor over a low drone, filtered noise for the water, a few
+glassy notes, bubbles, and a distant call now and then, all in a large reverb.
+The loop is 192 seconds long and periodic, so it repeats without a seam.
 
-`make music` renders it again. Change the seed or the chords in the source if
-you want a different piece.
+`make music` renders it again. Change the seed or the chords in the source to
+get a different piece.
 
 ## Make targets
 
 | Target | Result |
 | --- | --- |
 | `make` | `build/AsciiReef.saver`, universal (arm64 and x86_64) |
-| `make install` | builds and copies it to `~/Library/Screen Savers` |
+| `make install` | builds it and copies it to `~/Library/Screen Savers` |
 | `make run` | opens the saver in a window, with sound |
 | `make check` | loads the bundle and draws 30 frames without showing anything |
 | `make frame` | renders one frame to `build/frame.png` |
+| `make promo` | renders 16:9 and 9:16 preview clips with sound into `promo/` (needs ffmpeg) |
 | `make music` | regenerates the ambient loop |
 | `make thumbnail` | regenerates the thumbnail shown in System Settings |
-| `make zip` | `build/AsciiReef.saver.zip` for sharing |
+| `make zip` | `build/AsciiReef.saver.zip` |
+| `make notarize SIGN_ID=…` | signs with a Developer ID, notarizes and staples |
 
 `build/reef-render --text` prints a frame as plain text.
 
 ## Credits
 
-The look follows the ASCII aquarium clips posted by @ascii.lab. The code and
-the music in this repository are written from scratch.
+The look follows the ASCII aquarium clips posted by @ascii.lab. The code and the
+music here are written from scratch.
 
 ## License
 
-MIT
+[MIT](LICENSE)

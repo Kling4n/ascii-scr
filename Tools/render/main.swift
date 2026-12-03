@@ -2,6 +2,7 @@
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud]
+//   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
 import ImageIO
@@ -15,6 +16,8 @@ var seed: UInt64 = 7
 var out = "frame.png"
 var asText = false
 var hud = true
+var debug = false
+var video: (start: Double, length: Double, fps: Double)?
 
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
@@ -30,6 +33,11 @@ while !args.isEmpty {
     case "--out": out = value()
     case "--text": asText = true
     case "--no-hud": hud = false
+    case "--debug": debug = true
+    case "--video":
+        // start,duration,fps: raw BGRA frames on standard output, for ffmpeg
+        let p = value().split(separator: ",").compactMap { Double($0) }
+        if p.count == 3 { video = (p[0], p[1], p[2]) }
     default:
         FileHandle.standardError.write("unknown option \(a)\n".data(using: .utf8)!)
         exit(2)
@@ -54,6 +62,30 @@ td.usage = [.renderTarget, .shaderRead]
 td.storageMode = .shared
 let target = device.makeTexture(descriptor: td)!
 
+if let v = video {
+    let step = Float(1 / v.fps)
+    var t = 0.0
+    while t < v.start {
+        scene.advance(step)
+        t += 1 / v.fps
+    }
+    let out = FileHandle.standardOutput
+    var pixels = [UInt8](repeating: 0, count: pw * ph * 4)
+    for _ in 0..<Int((v.length * v.fps).rounded()) {
+        scene.advance(step)
+        scene.render()
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        guard let cmd = renderer.draw(scene: scene, pass: pass, present: nil) else { exit(1) }
+        cmd.waitUntilCompleted()
+        target.getBytes(&pixels, bytesPerRow: pw * 4, from: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0)
+        out.write(Data(pixels))
+    }
+    exit(0)
+}
+
 var now: Float = 0
 var spent: Double = 0
 var frames = 0
@@ -68,6 +100,11 @@ for (index, t) in times.sorted().enumerated() {
         frames += 1
     }
     scene.render()
+    if debug {
+        let f = scene.fish
+        FileHandle.standardError.write(String(format: "t=%.1f pos=(%.2f, %.2f, %.2f) yaw=%.0f° pitch=%.0f° speed=%.2f\n",
+            t, f.pos.x, f.pos.y, f.pos.z, f.yaw * 180 / .pi, f.pitch * 180 / .pi, f.speed).data(using: .utf8)!)
+    }
     if asText {
         print(scene.text())
         continue

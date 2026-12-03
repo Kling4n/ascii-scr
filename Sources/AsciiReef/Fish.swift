@@ -12,9 +12,9 @@ struct SwimBounds {
 
     /// Pull a point back to where the whole fish is still in view: the
     /// nearer it comes, the less room there is.
-    func fit(_ p: V3) -> V3 {
+    func fit(_ p: V3, side: Float = 0.9) -> V3 {
         let k = max(eye.z - p.z, 1) / eye.z
-        let xr = max(halfW * k - 0.9, 0.3)
+        let xr = max(halfW * k - side, 0.3)
         let yHi = max(eye.y + (top - eye.y) * k - 0.66, yLo + 0.2)
         return V3(min(max(p.x, -xr), xr), min(max(p.y, yLo), yHi), p.z)
     }
@@ -36,9 +36,10 @@ final class Fish {
 
     // half height of the body along its length (0 = nose, 1 = root of the tail)
     private static let profS: [Float] = [0, 0.02, 0.06, 0.12, 0.20, 0.30, 0.42, 0.55, 0.68, 0.80, 0.90, 1.0]
-    private static let profH: [Float] = [0, 0.058, 0.106, 0.152, 0.196, 0.232, 0.248, 0.236, 0.194, 0.132, 0.086, 0.070]
-    static let eyeAt = V3(0.5 - 0.105, 0.045, 0)
-    static let eyeR: Float = 0.036
+    private static let profH: [Float] = [0, 0.074, 0.124, 0.168, 0.206, 0.236, 0.248, 0.236, 0.194, 0.132, 0.086, 0.070]
+    static let eyeAt = V3(0.5 - 0.09, 0.055, 0)
+    static let eyeR: Float = 0.044
+    static let pupilTint = rgb(74, 64, 124)
 
     static func halfHeight(_ s: Float) -> Float {
         if s <= 0 { return 0 }
@@ -49,19 +50,23 @@ final class Fish {
         return lerp(profH[i - 1], profH[i], t)
     }
 
-    static func halfWidth(_ s: Float) -> Float { halfHeight(s) * (0.5 - 0.2 * min(s, 1)) }
+    /// A plump head that thins out towards the tail.
+    static func halfWidth(_ s: Float) -> Float { halfHeight(s) * (0.68 - 0.38 * min(s, 1)) }
 
-    /// Colour of the skin at a point of the unbent body; `eye` is 1 on the
-    /// iris and 2 on the pupil.
-    static func skin(_ lp: V3) -> (color: V3, eye: Int) {
+    /// Colour of the skin at a point of the unbent body. `mark` is 1 on the
+    /// iris, 2 on the pupil, 3 on the dark edge of a bar and 4 on the mouth.
+    static func skin(_ lp: V3) -> (color: V3, mark: Int) {
         let s = 0.5 - lp.x
         let h = max(halfHeight(s), 1e-3)
         let v = clampf(lp.y / h, -1, 1)
 
         let ex = lp.x - eyeAt.x, ey = lp.y - eyeAt.y
         let ed = (ex * ex + ey * ey).squareRoot()
-        if ed < eyeR * 0.45 { return (eyeTint, 2) }
+        if ed < eyeR * 0.5 { return (pupilTint, 2) }
         if ed < eyeR { return (eyeTint, 1) }
+
+        // the mouth: a slit round the tip of the snout, corners turned down
+        if s < 0.036 && abs(lp.y - (-0.010 - 0.35 * s)) < 0.010 { return (dark, 4) }
 
         // three white bars, each edged in dark
         let d1 = abs(s - (0.222 - 0.030 * v)) - 0.046
@@ -71,7 +76,7 @@ final class Fish {
         if d < 0 { return (white, 0) }
         if d < 0.011 { return (dark, 3) }
 
-        var c = lerp(deep, orange, smooth(-0.9, 0.5, v))
+        var c = lerp(deep, orange, smooth(-1.4, 0.2, v))
         c = lerp(c, face, smooth(0.17, 0.02, s) * 0.8)
         return (c, 0)
     }
@@ -98,14 +103,48 @@ final class Fish {
     var pect: Float = 0
     var F = V3(-1, 0, 0), U = V3(0, 1, 0), S = V3(0, 0, -1)
 
+    private enum Leg { case cruise, toRest, resting, approach, gazing }
+
     private var target = V3(-0.8, 1.2, 0.3)
-    private var wantsRest = false
-    private var resting = false
+    private var leg = Leg.cruise
+    private var legCount = 0
+    private var sinceApproach = 0
     private var restLeft: Float = 0
     private var legEffort: Float = 0.6
     private var legTime: Float = 0
 
     private func pickTarget(_ rng: inout RNG, _ b: SwimBounds) {
+        legCount += 1
+        sinceApproach += 1
+        legTime = 0
+        restLeft = rng.range(3.5, 9)
+
+        if leg == .gazing {
+            // done looking: turn round and go back in among the arms
+            let side: Float = pos.x > 0 ? -1 : 1
+            target = V3(side * rng.range(0.1, 0.6) * b.home, rng.range(1.1, 1.5), rng.range(0.2, 0.8))
+            leg = .cruise
+            legEffort = rng.range(0.45, 0.6)
+            return
+        }
+
+        // Now and then swim straight up to the glass and have a look at
+        // whoever is out there.
+        if legCount == 1 || (sinceApproach > 4 && rng.uni() < 0.25) {
+            sinceApproach = 0
+            let x = rng.range(-0.22, 0.22)
+            // as close as it can come and still turn round inside the view
+            let z = min(rng.range(2.0, 2.35), b.eye.z * (1 - 0.86 / b.halfW))
+            // a third of the way up from eye level, so the whole face fits
+            let k = (b.eye.z - z) / b.eye.z
+            let y = b.eye.y + (b.top - b.eye.y) * k * rng.range(0.3, 0.4)
+            target = b.fit(V3(x, 0, z), side: 0.5)
+            target.y = y
+            leg = .approach
+            legEffort = rng.range(0.4, 0.55)
+            return
+        }
+
         var best = target
         var rest = false
         for _ in 0..<14 {
@@ -131,11 +170,8 @@ final class Fish {
             if simd_length(d) > 0.8 && abs(d.x) > 0.6 * hl { break }
         }
         target = best
-        wantsRest = rest
-        resting = false
-        legTime = 0
+        leg = rest ? .toRest : .cruise
         legEffort = rest ? rng.range(0.35, 0.5) : rng.range(0.42, 0.85)
-        restLeft = rng.range(3.5, 9)
     }
 
     func update(dt: Float, t: Float, rng: inout RNG, bounds b: SwimBounds) {
@@ -143,14 +179,21 @@ final class Fish {
         var to = target - pos
         var dist = simd_length(to)
 
-        if resting {
+        switch leg {
+        case .resting, .gazing:
             restLeft -= dt
             if restLeft <= 0 { pickTarget(&rng, b) }
-        } else if wantsRest {
-            if dist < 0.26 { resting = true } else if legTime > 24 { pickTarget(&rng, b) }
-        } else if dist < 0.34 || legTime > 22 {
-            pickTarget(&rng, b)
+        case .toRest:
+            if dist < 0.26 { leg = .resting } else if legTime > 24 { pickTarget(&rng, b) }
+        case .approach:
+            if dist < 0.3 || legTime > 20 {
+                leg = .gazing
+                restLeft = rng.range(3.5, 6)
+            }
+        case .cruise:
+            if dist < 0.34 || legTime > 22 { pickTarget(&rng, b) }
         }
+        let resting = leg == .resting || leg == .gazing
         to = target - pos
         dist = simd_length(to)
 
@@ -158,18 +201,26 @@ final class Fish {
         var wantYaw = atan2(to.z, to.x)
         var wantPitch = clampf(atan2(to.y, hl), -0.42, 0.42) * 0.7
         var wantEffort = clampf(0.3 + dist * 0.22, 0.3, legEffort)
-        if resting {
+        // ease off well before the glass
+        if leg == .approach { wantEffort = clampf(0.08 + dist * 0.32, 0.08, legEffort) }
+        if leg == .resting {
             // hang side-on, looking around a little
             let look = 0.3 * sin(t * 0.23) + 0.12 * sin(t * 0.61)
             wantYaw = cos(yaw) >= 0 ? look : .pi + look
             wantPitch = 0.07 * sin(t * 0.47)
             wantEffort = 0.05
+        } else if leg == .gazing {
+            // face the eye, turning the head a little from side to side
+            let e = b.eye - pos
+            wantYaw = atan2(e.z, e.x) + 0.2 * sin(t * 0.8) + 0.06 * sin(t * 1.9)
+            wantPitch = -0.05 + 0.05 * sin(t * 0.47)
+            wantEffort = 0.05
         }
 
         let dyaw = wrapAngle(wantYaw - yaw)
-        let maxTurn: Float = resting ? 0.45 : 0.7 + 1.3 * effort + (dist < 0.9 ? 0.9 : 0)
+        let maxTurn: Float = resting ? 0.5 : 0.6 + 1.1 * effort + (dist < 0.9 ? 0.8 : 0)
         let wantRate = clampf(dyaw * 1.8, -maxTurn, maxTurn)
-        yawRate += (wantRate - yawRate) * min(1, dt * 3)
+        yawRate += (wantRate - yawRate) * min(1, dt * 2.5)
         yaw = wrapAngle(yaw + yawRate * dt)
         pitch += (wantPitch - pitch) * min(1, dt * 1.3)
         roll += (clampf(yawRate * 0.2, -0.28, 0.28) - roll) * min(1, dt * 2)
@@ -220,7 +271,7 @@ final class Fish {
     func pushOut(_ p: V3, margin: Float) -> V3? {
         let d = p - pos
         let lx = simd_dot(d, F), ly = simd_dot(d, U), lz = simd_dot(d, S)
-        let a = 0.54 * Fish.L + margin, b = 0.28 * Fish.L + margin, c = 0.13 * Fish.L + margin
+        let a = 0.54 * Fish.L + margin, b = 0.28 * Fish.L + margin, c = 0.17 * Fish.L + margin
         let q = (lx * lx) / (a * a) + (ly * ly) / (b * b) + (lz * lz) / (c * c)
         if q >= 1 || q < 1e-6 { return nil }
         let k = 1 / q.squareRoot()
@@ -248,7 +299,7 @@ final class Fish {
 
     func draw(_ buf: CellBuffer, _ cam: Camera, time: Float) {
         // body
-        let NS = 28, NT = 14
+        let NS = 34, NT = 22
         var P = [V3](repeating: .zero, count: NS * NT)
         var LP = [V3](repeating: .zero, count: NS * NT)
         var C = [V3](repeating: .zero, count: NS)
@@ -259,9 +310,19 @@ final class Fish {
             C[i] = world(0.5 - s, 0, lat)
             for j in 0..<NT {
                 let a = Float(j) / Float(NT) * TAU
-                let ly = h * sin(a), lz = w * cos(a)
+                // not quite an ellipse: narrower along the back and the belly
+                let ca = cos(a)
+                let ly = h * sin(a), lz = w * (ca < 0 ? -1 : 1) * pow(abs(ca), 1.25)
                 LP[i * NT + j] = V3(0.5 - s, ly, lz)
-                P[i * NT + j] = world(0.5 - s, ly, lz + lat)
+                // the eyes stand out from the head, so they show from the front too
+                let ex = 0.5 - s - Fish.eyeAt.x, ey = ly - Fish.eyeAt.y
+                let ed = (ex * ex + ey * ey).squareRoot() / (Fish.eyeR * 1.7)
+                var bulge: Float = 0
+                if ed < 1 && abs(ca) > 0.3 {
+                    let q = 1 - ed * ed
+                    bulge = (ca < 0 ? -1 : 1) * 0.026 * q * q
+                }
+                P[i * NT + j] = world(0.5 - s, ly, lz + bulge + lat)
             }
         }
         var V = [Vtx](repeating: Vtx(s: .zero, lum: 0, p: .zero), count: NS * NT)
@@ -278,7 +339,7 @@ final class Fish {
                 let toCam = norm(cam.pos - P[k])
                 let diff = max(0, simd_dot(n, lightDir))
                 let head = max(0, simd_dot(n, toCam))
-                var l = 0.2 + 0.6 * diff + 0.3 * head * head
+                var l = 0.3 + 0.5 * diff + 0.3 * head * head
                 // light rippling down from the surface
                 l *= 0.82 + 0.36 * vnoise(P[k].x * 3.1 + time * 0.9, P[k].y * 2.2 + P[k].z * 3.1 - time * 0.6)
                 let sp = cam.project(P[k])
@@ -303,6 +364,9 @@ final class Fish {
             let y = Fish.eyeAt.y
             let z = w * (1 - (y * y) / (hh * hh)).squareRoot() * side
             var sp = cam.project(world(Fish.eyeAt.x, y, z + lateral(s)) + S * (side * 0.004))
+            // only when the fish is so small that the eye could fall between cells
+            let cols = Fish.eyeR * Fish.L * cam.focal * cam.aspect / sp.z
+            if cols > 1.2 { continue }
             sp.z -= 0.012
             buf.plot(sp, ch("@"), Fish.eyeTint)
         }

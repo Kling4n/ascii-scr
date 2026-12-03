@@ -9,7 +9,19 @@ CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Fish.swi
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 
-.PHONY: all saver install uninstall run check music thumbnail frame zip clean
+# Signing. The default is an ad-hoc signature, which is enough for a copy you
+# build yourself. For a copy other people download, pass a Developer ID:
+#   make notarize SIGN_ID="Developer ID Application: Your Name (TEAMID)"
+# after `xcrun notarytool store-credentials ascii-reef` has saved a profile.
+SIGN_ID        ?= -
+NOTARY_PROFILE ?= ascii-reef
+ifeq ($(SIGN_ID),-)
+SIGN_FLAGS := --force --sign -
+else
+SIGN_FLAGS := --force --options runtime --timestamp --sign "$(SIGN_ID)"
+endif
+
+.PHONY: all saver install uninstall run check music thumbnail frame promo zip notarize clean
 
 all: saver
 
@@ -27,7 +39,7 @@ $(SAVER): $(foreach a,$(ARCHS),build/$(a)/$(NAME)) Resources/Info.plist Resource
 	cp Resources/Info.plist $@/Contents/Info.plist
 	cp Resources/ambient.m4a $@/Contents/Resources/
 	@if [ -f Resources/thumbnail.png ]; then cp Resources/thumbnail*.png $@/Contents/Resources/; fi
-	codesign --force --sign - $@
+	codesign $(SIGN_FLAGS) $@
 	@echo "built $@"
 
 install: $(SAVER)
@@ -61,10 +73,10 @@ build/reef-render: $(CORE) Tools/render/main.swift
 	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefRender $(CORE) Tools/render/main.swift -o $@
 
 frame: build/reef-render
-	build/reef-render --size 1512x982 --scale 2 --times 80 --out build/frame.png
+	build/reef-render --size 1512x982 --scale 2 --times 14.5 --out build/frame.png
 
 thumbnail: build/reef-render
-	build/reef-render --size 720x450 --scale 1 --times 128 --no-hud --out build/thumb.png
+	build/reef-render --size 720x450 --scale 1 --times 14.5 --no-hud --out build/thumb.png
 	sips -z 180 288 build/thumb.png --out Resources/thumbnail.png >/dev/null
 	sips -z 360 576 build/thumb.png --out Resources/thumbnail@2x.png >/dev/null
 
@@ -77,8 +89,28 @@ music: build/reef-music
 	build/reef-music build/ambient.wav
 	afconvert -f m4af -d aac -b 160000 -q 127 build/ambient.wav Resources/ambient.m4a
 
+# preview clips with sound, 16:9 and 9:16 (needs ffmpeg)
+promo: build/reef-render
+	@mkdir -p promo
+	ffmpeg -v error -y -ss 26 -t 34 -i Resources/ambient.m4a \
+		-af "afade=t=in:d=1.5,afade=t=out:st=31:d=3,volume=4dB" build/bed.wav
+	for spec in horizontal:1920x1080 vertical:1080x1920; do \
+		build/reef-render --size $${spec#*:} --scale 1 --video 1.5,34,30 2>/dev/null | \
+		ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s $${spec#*:} -r 30 -i - -i build/bed.wav \
+			-c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -vf "fade=t=out:st=33:d=1" \
+			-c:a aac -b:a 192k -shortest -movflags +faststart promo/ascii-reef-$${spec%%:*}.mp4; \
+	done
+
 zip: $(SAVER)
 	cd build && rm -f $(NAME).saver.zip && ditto -c -k --keepParent $(NAME).saver $(NAME).saver.zip
+
+# sign with SIGN_ID, send to Apple, staple the ticket, zip again
+notarize: zip
+	@if [ "$(SIGN_ID)" = "-" ]; then echo "set SIGN_ID to a Developer ID Application identity"; exit 1; fi
+	xcrun notarytool submit build/$(NAME).saver.zip --keychain-profile "$(NOTARY_PROFILE)" --wait
+	xcrun stapler staple $(SAVER)
+	cd build && rm -f $(NAME).saver.zip && ditto -c -k --keepParent $(NAME).saver $(NAME).saver.zip
+	spctl --assess --type install -vv $(SAVER) || true
 
 clean:
 	rm -rf build

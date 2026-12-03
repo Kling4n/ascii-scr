@@ -273,16 +273,26 @@ final class ReefScene {
                 case Mat.body:
                     n += 1
                     let l = buf.lum[i]
-                    let (base, eye) = Fish.skin(buf.par[i])
-                    if eye == 3 {
+                    let (base, mark) = Fish.skin(buf.par[i])
+                    if mark == 3 {
                         // the dark edge of a bar
                         buf.glyph[i] = ch("|")
                         buf.color[i] = base * (0.45 + 0.5 * l)
                         continue
                     }
-                    if eye != 0 {
-                        buf.glyph[i] = eye == 2 ? ch("@") : ch("0")
-                        buf.color[i] = base * min(1, 0.55 + 0.6 * l)
+                    if mark == 4 {
+                        buf.glyph[i] = ch("_")
+                        buf.color[i] = base * (0.5 + 0.5 * l)
+                        continue
+                    }
+                    if mark == 2 {
+                        buf.glyph[i] = ch("@")
+                        buf.color[i] = base
+                        continue
+                    }
+                    if mark == 1 {
+                        buf.glyph[i] = ch("0")
+                        buf.color[i] = base * min(1, 0.6 + 0.6 * l)
                         continue
                     }
                     let e = buf.rim(c, r)
