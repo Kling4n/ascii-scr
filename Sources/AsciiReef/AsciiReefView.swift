@@ -112,7 +112,8 @@ public final class AsciiReefView: ScreenSaverView {
     }
 
     private func startMusicIfWanted() {
-        guard !holdsMusic, !isThumbnail, isRealScreenSaver, Settings.music else { return }
+        // cheapest first: this runs on every frame until the music is decided
+        guard !holdsMusic, !isThumbnail, Settings.music, isRealScreenSaver else { return }
         holdsMusic = true
         Music.shared.acquire(volume: Settings.volume)
     }

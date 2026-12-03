@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- Turning off "Play ambient music" works now. The setting was ignored, so the
+  music always played: the sandboxed process that runs screen savers on
+  macOS 26 never got back what the Options sheet had saved, and the saver
+  fell back to the default. The same went for the volume and the status
+  line. The options are now kept in a file of the saver's own, which both
+  the Options sheet and the screen saver can read.
+
 ## 1.0.2
 
 - No more blank displays. macOS 26 can hand the saver a window that belongs
