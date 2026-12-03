@@ -81,8 +81,18 @@ public final class AsciiReefView: ScreenSaverView, MTKViewDelegate {
         }
     }
 
+    /// System Settings loads the saver into the same host process as the real
+    /// screen saver, sometimes at full size and off screen. Only the real one
+    /// runs while ScreenSaverEngine is up, so that decides whether to play.
+    /// Any other host (the test host, for one) is taken at its word.
+    private var isRealScreenSaver: Bool {
+        guard ProcessInfo.processInfo.processName == "legacyScreenSaver" else { return true }
+        return !NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.apple.ScreenSaver.Engine").isEmpty
+    }
+
     private func startMusicIfWanted() {
-        guard !holdsMusic, !isThumbnail, Settings.music else { return }
+        guard !holdsMusic, !isThumbnail, isRealScreenSaver, Settings.music else { return }
         holdsMusic = true
         Music.shared.acquire(volume: Settings.volume)
     }

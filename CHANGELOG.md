@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- The music no longer plays from the preview in System Settings. It starts
+  only when the screen saver itself is running.
+- README: how to turn the screen saver on in macOS 14 and later, with pictures.
+
 ## 1.0.0
 
 First release.

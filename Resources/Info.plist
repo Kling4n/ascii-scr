@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>ASCII Reef</string>
 	<key>CFBundleExecutable</key>
 	<string>AsciiReef</string>
 	<key>CFBundleIdentifier</key>
@@ -12,19 +14,17 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>ASCII Reef</string>
-	<key>CFBundleDisplayName</key>
-	<string>ASCII Reef</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
+	<string>1.0.1</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
-	<key>NSPrincipalClass</key>
-	<string>AsciiReefView</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
+	<key>NSPrincipalClass</key>
+	<string>AsciiReefView</string>
 </dict>
 </plist>
