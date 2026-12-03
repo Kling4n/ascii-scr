@@ -15,7 +15,8 @@ in text characters. A slow underwater ambient loop plays along.
 brew install --cask a0s/ascii-reef/ascii-reef
 ```
 
-Then open **System Settings → Screen Saver**, scroll down to **Other** and pick
+Then open **System Settings → Wallpaper → Screen Saver…** (on macOS 13 it is
+**System Settings → Screen Saver**), scroll down to **Other** and pick
 **ASCII Reef**.
 
 There is no video inside. The fish and the anemone are simulated on every frame,
