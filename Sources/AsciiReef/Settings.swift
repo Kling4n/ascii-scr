@@ -21,6 +21,8 @@ enum Settings {
         /// The lowest level the fish swims at, as a share of the highest:
         /// 0 lets it go all the way down, 1 keeps it at the top.
         var lowest: Float = 0
+        var fish = true
+        var crab = true
 
         /// Whatever `source` has a value for replaces what is here.
         mutating func take(_ source: (String) -> Any?) {
@@ -28,6 +30,8 @@ enum Settings {
             if let v = source("volume") as? NSNumber { volume = v.floatValue }
             if let v = source("hud") as? Bool { hud = v }
             if let v = source("lowest") as? NSNumber { lowest = v.floatValue }
+            if let v = source("fish") as? Bool { fish = v }
+            if let v = source("crab") as? Bool { crab = v }
         }
     }
 
@@ -96,6 +100,7 @@ enum Settings {
         guard values != current() else { return }
         let saved: [String: Any] = [
             "music": values.music, "volume": values.volume, "hud": values.hud, "lowest": values.lowest,
+            "fish": values.fish, "crab": values.crab,
         ]
         if let data = try? PropertyListSerialization.data(fromPropertyList: saved, format: .xml, options: 0) {
             try? FileManager.default.createDirectory(
@@ -125,23 +130,35 @@ enum Settings {
         get { min(max(current().lowest, 0), 1) }
         set { var v = current(); v.lowest = newValue; save(v) }
     }
+
+    static var fish: Bool {
+        get { current().fish }
+        set { var v = current(); v.fish = newValue; save(v) }
+    }
+
+    static var crab: Bool {
+        get { current().crab }
+        set { var v = current(); v.crab = newValue; save(v) }
+    }
 }
 
 /// The options sheet: built by hand, there is no nib in the bundle.
 final class SettingsSheet: NSObject {
     let window: NSWindow
-    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 234))
+    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 296))
     private var panel: NSPanel?
     private var watch: Timer?
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
+    private let fishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
+    private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let lowestSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
     var onChange: (() -> Void)?
 
     override init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 234),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 296),
             styleMask: [.titled], backing: .buffered, defer: true)
         super.init()
         window.title = "ASCII Reef"
@@ -157,8 +174,10 @@ final class SettingsSheet: NSObject {
 
         musicBox.target = self
         musicBox.action = #selector(changed)
-        hudBox.target = self
-        hudBox.action = #selector(changed)
+        for box in [hudBox, fishBox, crabBox] {
+            box.target = self
+            box.action = #selector(changed)
+        }
         slider.target = self
         slider.action = #selector(changed)
         slider.isContinuous = true
@@ -194,7 +213,7 @@ final class SettingsSheet: NSObject {
         let doneRow = NSStackView(views: [NSView(), done])
         doneRow.orientation = .horizontal
 
-        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, lowestRow, marksRow, doneRow])
+        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, fishBox, lowestRow, marksRow, crabBox, doneRow])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
@@ -225,6 +244,9 @@ final class SettingsSheet: NSObject {
         slider.floatValue = Settings.volume
         slider.isEnabled = Settings.music
         lowestSlider.floatValue = Settings.lowest
+        lowestSlider.isEnabled = Settings.fish
+        fishBox.state = Settings.fish ? .on : .off
+        crabBox.state = Settings.crab ? .on : .off
     }
 
     @objc private func changed() {
@@ -232,7 +254,10 @@ final class SettingsSheet: NSObject {
         Settings.hud = hudBox.state == .on
         Settings.volume = slider.floatValue
         Settings.lowest = lowestSlider.floatValue
+        Settings.fish = fishBox.state == .on
+        Settings.crab = crabBox.state == .on
         slider.isEnabled = Settings.music
+        lowestSlider.isEnabled = Settings.fish
         onChange?()
     }
 

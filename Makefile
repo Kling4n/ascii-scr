@@ -5,7 +5,7 @@ ARCHS     := arm64 x86_64
 SWIFTC    := xcrun swiftc
 SWIFTFLAGS := -O -wmo -swift-version 5 -parse-as-library -module-name $(NAME)
 
-CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Fish.swift Anemone.swift Scene.swift Renderer.swift)
+CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Scene.swift Renderer.swift)
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 

@@ -29,6 +29,8 @@ public final class AsciiReefView: ScreenSaverView {
     private var stopped = false
     private var showHUD = true
     private var lowest: Float = 0
+    private var showFish = true
+    private var showCrab = true
     private var sheet: SettingsSheet?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
@@ -94,8 +96,7 @@ public final class AsciiReefView: ScreenSaverView {
         dismissedAt = nil
         dormant = false
         log.info("start \(Int(self.bounds.width))x\(Int(self.bounds.height))")
-        showHUD = Settings.hud
-        lowest = Settings.lowest
+        readOptions()
         // Decided over the first seconds: the view has to get its real size
         // first, and the system takes a moment to bring the saver forward.
         musicPending = true
@@ -128,6 +129,13 @@ public final class AsciiReefView: ScreenSaverView {
             return true
         }
         return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow"
+    }
+
+    private func readOptions() {
+        showHUD = Settings.hud
+        lowest = Settings.lowest
+        showFish = Settings.fish
+        showCrab = Settings.crab
     }
 
     private func startMusicIfWanted() {
@@ -288,6 +296,8 @@ public final class AsciiReefView: ScreenSaverView {
         lastFrame = now
         scene.showHUD = showHUD && !isThumbnail
         scene.lowest = lowest
+        scene.showFish = showFish
+        scene.showCrab = showCrab
         scene.advance(Float(dt))
         scene.render()
 
@@ -317,8 +327,7 @@ public final class AsciiReefView: ScreenSaverView {
         log.info("options sheet")
         s.onChange = { [weak self] in
             guard let self = self else { return }
-            self.showHUD = Settings.hud
-            self.lowest = Settings.lowest
+            self.readOptions()
             if Settings.music {
                 if self.isAnimating && !self.holdsMusic {
                     self.startMusicIfWanted()

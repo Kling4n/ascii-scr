@@ -88,7 +88,7 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has four controls:
+The **Options…** button in System Settings has six controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
@@ -98,6 +98,8 @@ The **Options…** button in System Settings has four controls:
 - **Fish's lowest level.** How far down the fish swims. At 0.0 it goes all the
   way down, in among the arms of the anemone and low over the sand. At 1.0 it
   stays near the top of its range, about as in 1.0.3. The default is 0.0.
+- **Fish** and **Crab.** Who lives on the reef. Both are on by default; turn
+  either off and the other has the anemone to itself.
 
 ## How it works
 
@@ -112,9 +114,11 @@ of an arm, takes the stroke that runs in its direction: `|`, `/`, `\` or `-`.
 | File | What is in it |
 | --- | --- |
 | `Sources/AsciiReef/CellBuffer.swift` | The rasterizer: triangles, strokes, and the pass that finds the rim of each shape. |
+| `Sources/AsciiReef/Seabed.swift` | The floor: low dunes and the rise the anemone sits on, as a height map that everything stands on. |
 | `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, the bending body, the face, and fins made of single rays. |
-| `Sources/AsciiReef/Anemone.swift` | The anemone. Each arm is a chain of points that sways in the surge, springs back and moves out of the fish's way. |
-| `Sources/AsciiReef/Scene.swift` | Light shafts, sand, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
+| `Sources/AsciiReef/Crab.swift` | The crab, a Sally Lightfoot that keeps to the background: it runs sideways in short bursts behind and beside the anemone on eight legs that each find their own footing, stops dead, picks at the sand with its claws, climbs in among the arms and darts away when the fish comes close. |
+| `Sources/AsciiReef/Anemone.swift` | The anemone: a low body and the arms that grow from it. Each arm is a chain of points that sways in the surge, springs back and moves out of the way of the fish and the crab. |
+| `Sources/AsciiReef/Scene.swift` | Light shafts, the sand with its lit crests and ripple marks, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
 | `Sources/AsciiReef/Renderer.swift` | One full-screen Metal pass that looks each pixel up in a glyph atlas and adds a soft glow. |
 | `Sources/AsciiReef/AsciiReefView.swift` | The `ScreenSaverView`. |
 
@@ -159,7 +163,7 @@ get a different piece.
 | `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
 | `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
 | `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5` | changes them; a running saver picks them up on the next frame |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5 crab=off` | changes them; a running saver picks them up on the next frame |
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |

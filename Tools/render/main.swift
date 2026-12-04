@@ -1,7 +1,7 @@
 // Renders frames of the scene off screen: a PNG to look at, or plain text.
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
-//               [--out frame.png] [--text] [--no-hud] [--lowest 0]
+//               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
@@ -18,6 +18,7 @@ var asText = false
 var hud = true
 var lowest: Float = 0
 var debug = false
+var showFish = true, showCrab = true
 var video: (start: Double, length: Double, fps: Double)?
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -36,6 +37,8 @@ while !args.isEmpty {
     case "--no-hud": hud = false
     case "--lowest": lowest = Float(value()) ?? 0
     case "--debug": debug = true
+    case "--no-fish": showFish = false
+    case "--no-crab": showCrab = false
     case "--video":
         // start,duration,fps: raw BGRA frames on standard output, for ffmpeg
         let p = value().split(separator: ",").compactMap { Double($0) }
@@ -58,6 +61,8 @@ renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale)
 let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed)
 scene.showHUD = hud
 scene.lowest = lowest
+scene.showFish = showFish
+scene.showCrab = showCrab
 FileHandle.standardError.write("grid \(renderer.cols)x\(renderer.rows), cell \(renderer.cellW)x\(renderer.cellH) px\n".data(using: .utf8)!)
 
 let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: pw, height: ph, mipmapped: false)
@@ -105,8 +110,11 @@ for (index, t) in times.sorted().enumerated() {
     scene.render()
     if debug {
         let f = scene.fish
-        FileHandle.standardError.write(String(format: "t=%.1f pos=(%.2f, %.2f, %.2f) yaw=%.0f° pitch=%.0f° speed=%.2f\n",
-            t, f.pos.x, f.pos.y, f.pos.z, f.yaw * 180 / .pi, f.pitch * 180 / .pi, f.speed).data(using: .utf8)!)
+        FileHandle.standardError.write(String(format: "t=%.1f pos=(%.2f, %.2f, %.2f) yaw=%.0f° pitch=%.0f° speed=%.2f %@\n",
+            t, f.pos.x, f.pos.y, f.pos.z, f.yaw * 180 / .pi, f.pitch * 180 / .pi, f.speed, f.mood).data(using: .utf8)!)
+        let c = scene.crab
+        FileHandle.standardError.write(String(format: "       crab=(%.2f, %.2f, %.2f) yaw=%.0f° rear=%.2f\n",
+            c.pos.x, c.pos.y, c.pos.z, c.yaw * 180 / .pi, c.rear).data(using: .utf8)!)
     }
     if asText {
         print(scene.text())
