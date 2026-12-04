@@ -51,6 +51,7 @@ public final class AsciiReefView: ScreenSaverView {
     deinit {
         DistributedNotificationCenter.default().removeObserver(self)
         if holdsMusic { Music.shared.release() }
+        sheet?.closePanel()
     }
 
     private func setUp() {
@@ -104,6 +105,7 @@ public final class AsciiReefView: ScreenSaverView {
     public override func stopAnimation() {
         super.stopAnimation()
         log.info("stop \(Int(self.bounds.width))x\(Int(self.bounds.height))")
+        sheet?.closePanel()
         musicPending = false
         if holdsMusic {
             holdsMusic = false
@@ -312,7 +314,6 @@ public final class AsciiReefView: ScreenSaverView {
     public override var configureSheet: NSWindow? {
         let s = sheet ?? SettingsSheet()
         sheet = s
-        s.load()
         log.info("options sheet")
         s.onChange = { [weak self] in
             guard let self = self else { return }
@@ -328,6 +329,6 @@ public final class AsciiReefView: ScreenSaverView {
                 Music.shared.release()
             }
         }
-        return s.window
+        return s.prepare()
     }
 }

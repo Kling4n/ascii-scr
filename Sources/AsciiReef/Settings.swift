@@ -1,5 +1,8 @@
 import AppKit
 import ScreenSaver
+import os
+
+private let settingsLog = Logger(subsystem: "com.a0s.AsciiReef", category: "options")
 
 /// What the user can change in "Options…".
 ///
@@ -127,6 +130,9 @@ enum Settings {
 /// The options sheet: built by hand, there is no nib in the bundle.
 final class SettingsSheet: NSObject {
     let window: NSWindow
+    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 234))
+    private var panel: NSPanel?
+    private var watch: Timer?
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
@@ -195,7 +201,6 @@ final class SettingsSheet: NSObject {
         stack.setCustomSpacing(2, after: lowestRow)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 18, right: 22)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 234))
         content.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
@@ -231,8 +236,81 @@ final class SettingsSheet: NSObject {
         onChange?()
     }
 
+    /// The window to hand to the host, which will begin it as a sheet.
+    func prepare() -> NSWindow {
+        closePanel()
+        window.contentView = content
+        load()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.detachIfNotShown() }
+        return window
+    }
+
+    /// macOS 26: once the Screen Saver sheet of System Settings has been
+    /// opened a second time, a sheet the host begins never reaches the
+    /// screen, and it blocks "Options…" for as long as it is not ended.
+    private func detachIfNotShown() {
+        guard let parent = window.sheetParent, !window.occlusionState.contains(.visible) else { return }
+        settingsLog.notice("the options sheet was not shown: opening a panel instead")
+        parent.endSheet(window)
+        window.orderOut(nil)
+
+        let p = NSPanel(contentRect: content.frame, styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+                        backing: .buffered, defer: false)
+        p.title = window.title
+        p.titleVisibility = .hidden
+        p.titlebarAppearsTransparent = true
+        p.isMovableByWindowBackground = true
+        p.isReleasedWhenClosed = false
+        p.isFloatingPanel = true
+        p.level = .modalPanel
+        p.hidesOnDeactivate = false
+        p.contentView = content
+        p.setFrameOrigin(SettingsSheet.origin(for: p.frame.size))
+        // the main window of System Settings and its Screen Saver sheet
+        let under = SettingsSheet.settingsWindows().map(\.id)
+        p.orderFrontRegardless()
+        panel = p
+        // nothing tells the host that the sheet under the panel has been closed
+        watch = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            let now = Set(SettingsSheet.settingsWindows().map(\.id))
+            if !under.allSatisfy(now.contains) { self?.closePanel() }
+        }
+    }
+
+    /// The windows of System Settings on screen, front to back, in Cocoa coordinates.
+    private static func settingsWindows() -> [(id: Int, frame: NSRect)] {
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let top = NSScreen.screens.first?.frame.maxY ?? 0
+        let pids = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences")
+            .map { Int($0.processIdentifier) }
+        return all.compactMap { w in
+            guard let pid = w[kCGWindowOwnerPID as String] as? Int, pids.contains(pid),
+                  (w[kCGWindowLayer as String] as? Int) == 0,
+                  let id = w[kCGWindowNumber as String] as? Int,
+                  let bounds = w[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            return (id, NSRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height))
+        }
+    }
+
+    /// Centred on the Screen Saver sheet of System Settings, or on the screen with the pointer.
+    private static func origin(for size: NSSize) -> NSPoint {
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let area = settingsWindows().first?.frame ?? screen?.visibleFrame ?? .zero
+        return NSPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2)
+    }
+
+    func closePanel() {
+        watch?.invalidate()
+        watch = nil
+        panel?.close()
+        panel = nil
+    }
+
     @objc private func close() {
-        if let parent = window.sheetParent {
+        if panel != nil {
+            closePanel()
+        } else if let parent = window.sheetParent {
             parent.endSheet(window)
         } else {
             window.close()

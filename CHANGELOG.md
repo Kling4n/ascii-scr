@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.6
+
+- "Options…" works every time. On macOS 26 it worked only the first time
+  the Screen Saver sheet of System Settings was opened: after closing that
+  sheet and opening it again, the button did nothing until System Settings
+  was restarted. The options sheet was made, but System Settings never put
+  it on screen, and while it was pending the button stayed dead. The saver
+  now notices that its sheet has not been shown, takes it back and shows the
+  same options in a panel over the Screen Saver sheet.
+
 ## 1.0.5
 
 - A saver that has been dismissed no longer goes on drawing out of sight.
