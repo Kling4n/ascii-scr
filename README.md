@@ -23,6 +23,9 @@ never swims the same way twice. Sometimes it comes right up to the glass, looks
 at you for a few seconds and goes back. With several displays, each one gets its
 own fish.
 
+It was built with Claude Code. How that went:
+[the post on r/ClaudeCode](https://www.reddit.com/r/ClaudeCode/comments/1yc1qs6/built_a_macos_screen_saver_in_ascii_with_claude/).
+
 <p align="center">
   <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, in front of the anemone">
 </p>
