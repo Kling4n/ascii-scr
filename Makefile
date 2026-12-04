@@ -58,7 +58,8 @@ install: $(SAVER)
 	mkdir -p "$(INSTALL_DIR)"
 	rm -rf "$(INSTALL_DIR)/$(NAME).saver"
 	cp -R $(SAVER) "$(INSTALL_DIR)/"
-	-killall legacyScreenSaver 2>/dev/null; true
+	@# hosts and the agent hold on to the old code until they are restarted
+	-killall legacyScreenSaver WallpaperAgent 2>/dev/null; true
 	@echo "installed to $(INSTALL_DIR)/$(NAME).saver"
 	@echo "choose it in System Settings > Screen Saver (under Other)"
 

@@ -136,7 +136,7 @@ get a different piece.
 | Target | Result |
 | --- | --- |
 | `make` | `build/AsciiReef.saver`, universal (arm64 and x86_64) |
-| `make install` | builds it and copies it to `~/Library/Screen Savers` |
+| `make install` | builds it, copies it to `~/Library/Screen Savers` and restarts the processes that host it |
 | `make run` | opens the saver in a window, with sound |
 | `make check` | loads the bundle and draws 30 frames without showing anything |
 | `make frame` | renders one frame to `build/frame.png` |
@@ -148,6 +148,26 @@ get a different piece.
 | `make dmg` | `build/AsciiReef.dmg`, signed and notarized as well when `SIGN_ID` is set |
 
 `build/reef-render --text` prints a frame as plain text.
+
+## From the command line
+
+`Tools/reefctl` does what System Settings does, without the clicking:
+
+| Command | Result |
+| --- | --- |
+| `reefctl status` | what is chosen, the idle time, the options, the host processes |
+| `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
+| `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
+| `reefctl get` | the options, as the saver reads them |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5` | changes them; a running saver picks them up on the next frame |
+| `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
+| `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
+| `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |
+| `reefctl options` | the Options sheet in a window of its own |
+| `reefctl log [minutes]` | what the saver logged (it notes each start, stop and dismissal) |
+
+After a new copy is installed, the hosts and WallpaperAgent keep the old code
+until they are restarted. `make install` and the Homebrew cask restart them.
 
 ## Credits
 

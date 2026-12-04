@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.5
+
+- A saver that has been dismissed no longer goes on drawing out of sight.
+  macOS can keep the host process after the screen saver ends, and sometimes
+  nothing ever stops it: one was seen at 17% CPU twenty hours later. A minute
+  after the user is back, the saver stops drawing and the host quits. Behind
+  the lock screen and in System Settings it keeps going.
+- The saver logs its starts, stops and dismissals (subsystem
+  `com.a0s.AsciiReef`).
+- `Tools/reefctl` picks the saver, sets its options, starts it and cleans up
+  after it from a terminal.
+- `make install` restarts WallpaperAgent as well, so the new copy is the one
+  that runs.
+
 ## 1.0.4
 
 - The fish swims up and down now. On a landscape display it used to keep to

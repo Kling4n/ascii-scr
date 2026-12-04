@@ -3,6 +3,9 @@ import CoreVideo
 import IOSurface
 import Metal
 import ScreenSaver
+import os
+
+private let log = Logger(subsystem: "com.a0s.AsciiReef", category: "saver")
 
 @objc(AsciiReefView)
 public final class AsciiReefView: ScreenSaverView {
@@ -27,6 +30,11 @@ public final class AsciiReefView: ScreenSaverView {
     private var showHUD = true
     private var lowest: Float = 0
     private var sheet: SettingsSheet?
+    private static let live = NSHashTable<AsciiReefView>.weakObjects()
+    private var startedAt: CFTimeInterval = 0
+    private var dismissedAt: CFTimeInterval?
+    private var lastWatch: CFTimeInterval = 0
+    private var dormant = false
     /// frames that made it to the screen (the test host reads this)
     @objc public private(set) dynamic var framesDrawn = 0
 
@@ -48,6 +56,8 @@ public final class AsciiReefView: ScreenSaverView {
     private func setUp() {
         animationTimeInterval = 1.0 / 30.0
         wantsLayer = true
+        AsciiReefView.live.add(self)
+        log.info("view \(Int(self.bounds.width))x\(Int(self.bounds.height)) in \(ProcessInfo.processInfo.processName, privacy: .public)[\(getpid())]")
 
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         let cv = NSView(frame: bounds)
@@ -79,6 +89,10 @@ public final class AsciiReefView: ScreenSaverView {
         super.startAnimation()
         stopped = false
         lastFrame = 0
+        startedAt = CACurrentMediaTime()
+        dismissedAt = nil
+        dormant = false
+        log.info("start \(Int(self.bounds.width))x\(Int(self.bounds.height))")
         showHUD = Settings.hud
         lowest = Settings.lowest
         // Decided over the first seconds: the view has to get its real size
@@ -89,6 +103,7 @@ public final class AsciiReefView: ScreenSaverView {
 
     public override func stopAnimation() {
         super.stopAnimation()
+        log.info("stop \(Int(self.bounds.width))x\(Int(self.bounds.height))")
         musicPending = false
         if holdsMusic {
             holdsMusic = false
@@ -107,7 +122,7 @@ public final class AsciiReefView: ScreenSaverView {
     /// Any other host (the test host, for one) is taken at its word.
     private var isRealScreenSaver: Bool {
         guard ProcessInfo.processInfo.processName == "legacyScreenSaver" else { return true }
-        if !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.ScreenSaver.Engine").isEmpty {
+        if AsciiReefView.isRunning("com.apple.ScreenSaver.Engine") {
             return true
         }
         return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow"
@@ -122,6 +137,7 @@ public final class AsciiReefView: ScreenSaverView {
 
     @objc private func saverWillStop(_ note: Notification) {
         guard !isThumbnail else { return }
+        log.info("willstop: leaving")
         stopped = true
         musicPending = false
         holdsMusic = false
@@ -140,7 +156,73 @@ public final class AsciiReefView: ScreenSaverView {
 
     public override func animateOneFrame() {
         guard !stopped else { return }
+        watchForDismissal()
+        guard !dormant else { return }
         drawFrame()
+    }
+
+    private static func isRunning(_ bundleID: String) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
+    }
+
+    private static var screenIsLocked: Bool {
+        (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    /// Behind the lock screen the saver goes on; the System Settings preview
+    /// is a full-size view shown scaled down.
+    private var mayBeSeen: Bool {
+        isRealScreenSaver || AsciiReefView.screenIsLocked
+            || NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.systempreferences"
+    }
+
+    /// The host can outlive the saver and keep asking for frames (seen: 20 hours).
+    private func watchForDismissal() {
+        let now = CACurrentMediaTime()
+        guard !isThumbnail, now - lastWatch >= 1 else { return }
+        lastWatch = now
+        if mayBeSeen {
+            if dormant || dismissedAt != nil { log.info("may be seen again") }
+            dormant = false
+            dismissedAt = nil
+            return
+        }
+        if dormant {
+            leaveIfNothingToShow()
+            return
+        }
+        let sinceStart = now - startedAt
+        let sinceInput = CGEventSource.secondsSinceLastEventType(
+            .combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+        if dismissedAt == nil, sinceStart > 3, sinceInput < sinceStart - 2 {
+            dismissedAt = now - sinceInput
+            log.info("input \(Int(sinceInput)) s ago, \(Int(sinceStart)) s after the start: dismissed")
+        }
+        if let at = dismissedAt, now - at > 60 { goDormant() }
+    }
+
+    private func goDormant() {
+        dormant = true
+        musicPending = false
+        if holdsMusic {
+            holdsMusic = false
+            Music.shared.release()
+        }
+        scene = nil
+        surfaces = []
+        targets = []
+        canvas?.layer?.contents = nil
+        let all = AsciiReefView.live.allObjects
+        log.notice("dormant; \(all.filter { !$0.dormant }.count) of \(all.count) views still drawing")
+        leaveIfNothingToShow()
+    }
+
+    private func leaveIfNothingToShow() {
+        guard ProcessInfo.processInfo.processName == "legacyScreenSaver",
+              AsciiReefView.live.allObjects.allSatisfy({ $0.dormant }),
+              !AsciiReefView.isRunning("com.apple.systempreferences") else { return }
+        log.notice("nothing left to show: leaving")
+        exit(0)
     }
 
     /// Two surfaces the size of the view in pixels: one on screen, one to
@@ -231,6 +313,7 @@ public final class AsciiReefView: ScreenSaverView {
         let s = sheet ?? SettingsSheet()
         sheet = s
         s.load()
+        log.info("options sheet")
         s.onChange = { [weak self] in
             guard let self = self else { return }
             self.showHUD = Settings.hud
