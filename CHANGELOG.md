@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- New option, "Character size": from 100% (the default, as before) down to
+  40% in steps of 10%. Smaller characters draw the same scene on a finer
+  grid, with more columns and rows: at 50% a 14-inch MacBook gets about 380
+  by 120 characters instead of 190 by 62. The glow and the shafts of light
+  are measured in characters, so they are widened to match and look the same
+  at every size. The default picture is unchanged.
+- `reefctl set charSize=0.4..1`, and `reef-render --char-size`.
+
 ## 1.0.6
 
 - "Options…" works every time. On macOS 26 it worked only the first time

@@ -42,9 +42,22 @@ final class ReefScene {
     private var glowA: [V3]
     private var glowB: [V3]
 
-    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64) {
+    /// Cells per cell of the default character size, along a line (see
+    /// `ReefRenderer.density`). The glow and the shafts of light are
+    /// measured in cells, so they are made this much wider to look the same.
+    let density: Float
+    private let blurAcross: (Int, Int)
+    private let blurDown: Int
+    /// rows in one dash of a shaft of light
+    private let dash: Int
+
+    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64, density: Float = 1) {
         self.cols = max(cols, 8)
         self.rows = max(rows, 4)
+        self.density = max(density, 1)
+        blurAcross = (Int((3 * self.density).rounded()), Int((2 * self.density).rounded()))
+        blurDown = Int(self.density.rounded())
+        dash = Int((4 * self.density).rounded())
         buf = CellBuffer(cols: self.cols, rows: self.rows)
         rng = RNG(seed)
         cells = [UInt8](repeating: 0, count: self.cols * self.rows * 4)
@@ -250,14 +263,16 @@ final class ReefScene {
         }
 
         // light falls in slanted lanes; the dashes on a lane creep downwards
+        // (lanes stay 3 cells apart: smaller characters draw finer lanes, while
+        // the shafts they make keep their width, length and pace on screen)
         let lane = c + r
         if lane % 3 == 0 {
-            let band = vnoise(Float(lane) * 0.042 + time * 0.025, 3.7)
+            let band = vnoise(Float(lane) * 0.042 / density + time * 0.025, 3.7)
             var inten = max(0, band - 0.56) / 0.44
-            inten *= smooth(cam.cy + 8, cam.cy - 14, Float(r))
+            inten *= smooth(cam.cy + 8 * density, cam.cy - 14 * density, Float(r))
             if inten > 0.04 {
-                let shift = Int(time * 1.3)
-                if hash01(lane, (r - shift) >> 2) < 0.5 {
+                let shift = Int(time * 1.3 * density)
+                if hash01(lane, floorDiv(r - shift, dash)) < 0.5 {
                     return (ch("/"), V3(0.30, 0.37, 0.52) * (0.22 + 0.7 * inten))
                 }
             }
@@ -385,10 +400,10 @@ final class ReefScene {
             glowA[i] = c * ink(g)
         }
         // blur: wide across, narrow down (cells are twice as tall as wide)
-        blurH(&glowA, &glowB, 3)
-        blurH(&glowB, &glowA, 2)
-        blurV(&glowA, &glowB, 1)
-        blurV(&glowB, &glowA, 1)
+        blurH(&glowA, &glowB, blurAcross.0)
+        blurH(&glowB, &glowA, blurAcross.1)
+        blurV(&glowA, &glowB, blurDown)
+        blurV(&glowB, &glowA, blurDown)
         for i in 0..<n {
             let c = glowA[i]
             glow[i * 4] = UInt8(clamp01(c.x) * 255)

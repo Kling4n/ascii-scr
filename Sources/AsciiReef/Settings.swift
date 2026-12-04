@@ -21,6 +21,9 @@ enum Settings {
         /// The lowest level the fish swims at, as a share of the highest:
         /// 0 lets it go all the way down, 1 keeps it at the top.
         var lowest: Float = 0
+        /// The size of the characters, as a share of the default: smaller
+        /// characters make a finer grid, with more columns and rows.
+        var charSize: Float = 1
 
         /// Whatever `source` has a value for replaces what is here.
         mutating func take(_ source: (String) -> Any?) {
@@ -28,6 +31,7 @@ enum Settings {
             if let v = source("volume") as? NSNumber { volume = v.floatValue }
             if let v = source("hud") as? Bool { hud = v }
             if let v = source("lowest") as? NSNumber { lowest = v.floatValue }
+            if let v = source("charSize") as? NSNumber { charSize = v.floatValue }
         }
     }
 
@@ -96,6 +100,7 @@ enum Settings {
         guard values != current() else { return }
         let saved: [String: Any] = [
             "music": values.music, "volume": values.volume, "hud": values.hud, "lowest": values.lowest,
+            "charSize": values.charSize,
         ]
         if let data = try? PropertyListSerialization.data(fromPropertyList: saved, format: .xml, options: 0) {
             try? FileManager.default.createDirectory(
@@ -125,23 +130,35 @@ enum Settings {
         get { min(max(current().lowest, 0), 1) }
         set { var v = current(); v.lowest = newValue; save(v) }
     }
+
+    /// The smallest character size on offer: 0.4 of the default gives about
+    /// six times the cells, and four to five times the work per frame.
+    static let smallestCharSize: Float = 0.4
+
+    static var charSize: Float {
+        get { min(max(current().charSize, smallestCharSize), 1) }
+        set { var v = current(); v.charSize = newValue; save(v) }
+    }
 }
 
 /// The options sheet: built by hand, there is no nib in the bundle.
 final class SettingsSheet: NSObject {
     let window: NSWindow
-    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 234))
+    private static let size = NSSize(width: 340, height: 278)
+    private let content = NSView(frame: NSRect(origin: .zero, size: SettingsSheet.size))
     private var panel: NSPanel?
     private var watch: Timer?
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let lowestSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
+    private let sizeSlider = NSSlider(value: 1, minValue: Double(Settings.smallestCharSize), maxValue: 1,
+                                      target: nil, action: nil)
     var onChange: (() -> Void)?
 
     override init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 234),
+            contentRect: NSRect(origin: .zero, size: SettingsSheet.size),
             styleMask: [.titled], backing: .buffered, defer: true)
         super.init()
         window.title = "ASCII Reef"
@@ -151,6 +168,7 @@ final class SettingsSheet: NSObject {
         title.font = .boldSystemFont(ofSize: 14)
         let volumeLabel = NSTextField(labelWithString: "Volume")
         let lowestLabel = NSTextField(labelWithString: "Fish's lowest level")
+        let sizeLabel = NSTextField(labelWithString: "Character size")
         let done = NSButton(title: "Done", target: self, action: #selector(close))
         done.keyEquivalent = "\r"
         done.bezelStyle = .rounded
@@ -169,6 +187,15 @@ final class SettingsSheet: NSObject {
         lowestSlider.tickMarkPosition = .below
         lowestSlider.toolTip = "How far down the fish swims, as a share of its highest level: "
             + "0.0 lets it go all the way down, 1.0 keeps it at the top."
+        sizeSlider.target = self
+        sizeSlider.action = #selector(changed)
+        sizeSlider.isContinuous = true
+        // a new grid means a new scene, so in steps of 10% rather than smoothly
+        sizeSlider.numberOfTickMarks = Int(((1 - Settings.smallestCharSize) * 10).rounded()) + 1
+        sizeSlider.allowsTickMarkValuesOnly = true
+        sizeSlider.tickMarkPosition = .below
+        sizeSlider.toolTip = "The size of the characters. Smaller characters draw the reef "
+            + "on a finer grid, with more columns and rows."
 
         let volumeRow = NSStackView(views: [volumeLabel, slider])
         volumeRow.orientation = .horizontal
@@ -176,28 +203,38 @@ final class SettingsSheet: NSObject {
         let lowestRow = NSStackView(views: [lowestLabel, lowestSlider])
         lowestRow.orientation = .horizontal
         lowestRow.spacing = 10
-        // what the three tick marks stand for, under the slider
-        let marks = NSStackView(views: ["0.0", "0.5", "1.0"].map { text -> NSTextField in
-            let mark = NSTextField(labelWithString: text)
-            mark.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-            mark.textColor = .secondaryLabelColor
-            return mark
-        })
-        marks.orientation = .horizontal
-        marks.distribution = .equalSpacing
-        let marksIndent = NSView()
-        let marksRow = NSStackView(views: [marksIndent, marks])
-        marksRow.orientation = .horizontal
-        marksRow.spacing = 10
-        // room to spare goes to the row with the button, as before
-        marksRow.setHuggingPriority(.defaultHigh, for: .vertical)
+        let sizeRow = NSStackView(views: [sizeLabel, sizeSlider])
+        sizeRow.orientation = .horizontal
+        sizeRow.spacing = 10
+        // what the tick marks at the ends and in the middle stand for, under a slider
+        func marks(_ texts: [String]) -> (row: NSStackView, indent: NSView) {
+            let marks = NSStackView(views: texts.map { text -> NSTextField in
+                let mark = NSTextField(labelWithString: text)
+                mark.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+                mark.textColor = .secondaryLabelColor
+                return mark
+            })
+            marks.orientation = .horizontal
+            marks.distribution = .equalSpacing
+            let indent = NSView()
+            let row = NSStackView(views: [indent, marks])
+            row.orientation = .horizontal
+            row.spacing = 10
+            // room to spare goes to the row with the button, as before
+            row.setHuggingPriority(.defaultHigh, for: .vertical)
+            return (row, indent)
+        }
+        let lowestMarks = marks(["0.0", "0.5", "1.0"])
+        let sizeMarks = marks(["40%", "70%", "100%"])
         let doneRow = NSStackView(views: [NSView(), done])
         doneRow.orientation = .horizontal
 
-        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, lowestRow, marksRow, doneRow])
+        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, sizeRow, sizeMarks.row,
+                                        lowestRow, lowestMarks.row, doneRow])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
+        stack.setCustomSpacing(2, after: sizeRow)
         stack.setCustomSpacing(2, after: lowestRow)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 18, right: 22)
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -209,11 +246,15 @@ final class SettingsSheet: NSObject {
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             volumeRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
             lowestRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            marksRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            lowestMarks.row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            sizeRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            sizeMarks.row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
             doneRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            // the two sliders start at the same place, the marks under theirs
+            // the sliders start at the same place, the marks under theirs
             volumeLabel.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
-            marksIndent.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
+            sizeLabel.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
+            lowestMarks.indent.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
+            sizeMarks.indent.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
         ])
         window.contentView = content
         load()
@@ -225,6 +266,7 @@ final class SettingsSheet: NSObject {
         slider.floatValue = Settings.volume
         slider.isEnabled = Settings.music
         lowestSlider.floatValue = Settings.lowest
+        sizeSlider.floatValue = Settings.charSize
     }
 
     @objc private func changed() {
@@ -232,6 +274,7 @@ final class SettingsSheet: NSObject {
         Settings.hud = hudBox.state == .on
         Settings.volume = slider.floatValue
         Settings.lowest = lowestSlider.floatValue
+        Settings.charSize = sizeSlider.floatValue
         slider.isEnabled = Settings.music
         onChange?()
     }

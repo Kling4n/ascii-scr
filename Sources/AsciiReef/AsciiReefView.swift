@@ -29,6 +29,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var stopped = false
     private var showHUD = true
     private var lowest: Float = 0
+    private var charSize: Float = 1
     private var sheet: SettingsSheet?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
@@ -96,6 +97,7 @@ public final class AsciiReefView: ScreenSaverView {
         log.info("start \(Int(self.bounds.width))x\(Int(self.bounds.height))")
         showHUD = Settings.hud
         lowest = Settings.lowest
+        charSize = Settings.charSize
         // Decided over the first seconds: the view has to get its real size
         // first, and the system takes a moment to bring the saver forward.
         musicPending = true
@@ -274,12 +276,12 @@ public final class AsciiReefView: ScreenSaverView {
 
         // a new scene when the grid changes, and now and then on a very long
         // run, before its clock loses precision
-        let resized = renderer.layout(pixels: size, scale: scale)
+        let resized = renderer.layout(pixels: size, scale: scale, charSize: CGFloat(charSize))
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows
             || (scene?.time ?? 0) > 6 * 3600 {
             scene = ReefScene(
                 cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                seed: UInt64.random(in: 1...UInt64.max >> 1))
+                seed: UInt64.random(in: 1...UInt64.max >> 1), density: renderer.density)
         }
         guard let scene = scene else { return }
 
@@ -319,6 +321,7 @@ public final class AsciiReefView: ScreenSaverView {
             guard let self = self else { return }
             self.showHUD = Settings.hud
             self.lowest = Settings.lowest
+            self.charSize = Settings.charSize
             if Settings.music {
                 if self.isAnimating && !self.holdsMusic {
                     self.startMusicIfWanted()

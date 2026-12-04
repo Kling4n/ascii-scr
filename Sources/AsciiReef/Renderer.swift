@@ -74,6 +74,11 @@ final class ReefRenderer {
     private(set) var cols = 0
     private(set) var rows = 0
     private(set) var targetSize = CGSize.zero
+    private(set) var charSize: CGFloat = 1
+    /// How many cells there are along a line for every one there would be at
+    /// the default character size: 1 at the default, 2 with characters half
+    /// as wide. Things the scene measures in cells scale by this.
+    private(set) var density: Float = 1
     private var originX: Float = 0
     private var originY: Float = 0
 
@@ -97,18 +102,23 @@ final class ReefRenderer {
     }
 
     /// Choose a cell size for a target of the given size in pixels and build
-    /// the atlas for it. Returns false if nothing changed.
+    /// the atlas for it. `charSize` scales the characters: 1 is the default,
+    /// 0.5 makes them half as wide and tall, for twice the columns and rows.
+    /// Returns false if nothing changed.
     @discardableResult
-    func layout(pixels: CGSize, scale: CGFloat) -> Bool {
+    func layout(pixels: CGSize, scale: CGFloat, charSize: CGFloat = 1) -> Bool {
         guard pixels.width >= 16, pixels.height >= 16 else { return false }
-        if pixels == targetSize && atlas != nil { return false }
+        if pixels == targetSize && charSize == self.charSize && atlas != nil { return false }
         targetSize = pixels
+        self.charSize = charSize
         let s = max(scale, 1)
         let wPt = pixels.width / s, hPt = pixels.height / s
         // at least ~110 columns and ~60 rows, whichever asks for smaller cells
-        let cwPt = min(wPt / 110, hPt / 60 / 2)
-        let cw = max(Int((cwPt * s).rounded()), 4)
+        let basePt = min(wPt / 110, hPt / 60 / 2)
+        let cw = max(Int((basePt * charSize * s).rounded()), 4)
         let ch = cw * 2
+        // exactly 1 at the default size, so the default picture is as before
+        density = max(Float((basePt * s).rounded()) / Float(cw), 1)
         let changed = cw != cellW || atlas == nil
         cellW = cw
         cellH = ch

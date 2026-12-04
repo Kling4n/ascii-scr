@@ -88,13 +88,18 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has four controls:
+The **Options…** button in System Settings has five controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
 - **Volume.**
 - **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
   readout in the top left corner.
+- **Character size.** From 100%, the default, down to 40% in steps of 10%.
+  Smaller characters draw the same scene on a finer grid: at 50% a 14-inch
+  MacBook gets about 380 by 120 characters instead of 190 by 62, and the fish
+  and the anemone come out in finer detail. Smaller characters cost more CPU:
+  a frame takes about 3½ times as long at 50% and 4½ times at 40%.
 - **Fish's lowest level.** How far down the fish swims. At 0.0 it goes all the
   way down, in among the arms of the anemone and low over the sand. At 1.0 it
   stays near the top of its range, about as in 1.0.3. The default is 0.0.
@@ -159,7 +164,7 @@ get a different piece.
 | `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
 | `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
 | `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5` | changes them; a running saver picks them up on the next frame |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5 charSize=0.6` | changes them; a running saver picks them up on the next frame |
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |

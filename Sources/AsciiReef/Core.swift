@@ -9,6 +9,8 @@ let TAU: Float = 2 * .pi
 @inline(__always) func clampf(_ x: Float, _ a: Float, _ b: Float) -> Float { min(max(x, a), b) }
 @inline(__always) func lerp(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
 @inline(__always) func lerp(_ a: V3, _ b: V3, _ t: Float) -> V3 { a + (b - a) * t }
+/// Division that rounds down for negative numbers too, as `>>` does.
+@inline(__always) func floorDiv(_ a: Int, _ b: Int) -> Int { a >= 0 ? a / b : -((-a + b - 1) / b) }
 
 @inline(__always) func smooth(_ e0: Float, _ e1: Float, _ x: Float) -> Float {
     let t = clamp01((x - e0) / (e1 - e0))
