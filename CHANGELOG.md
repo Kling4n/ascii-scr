@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.4
+
+- The fish swims up and down now. On a landscape display it used to keep to
+  one height: every place it picked to swim to started about as high as the
+  view has room for, so nearly all of them were cut down to that same top
+  level. That level is now the top of a range, and the fish goes down among
+  the arms of the anemone and over the sand and comes back up.
+- New option, "Fish's lowest level": how far down the fish goes, from 0.0
+  (all the way down, its belly all but on the sand) to 1.0 (it stays near
+  the top, about as before). The default is 0.0: the fish uses every height.
+- The arms of the anemone no longer spring back like wire once the fish has
+  pushed through them. They stay bent aside for a moment and then ease back
+  over a few seconds, the way soft arms do in water, without swinging past.
+- No crash when the window of `make run` is resized to a width that is not a
+  multiple of four pixels: each row of the frame now starts where Metal
+  wants it to.
+- The sea fans lean after the fish when it passes low over them, the way
+  the arms of the anemone already did.
+
 ## 1.0.3
 
 - Turning off "Play ambient music" works now. The setting was ignored, so the

@@ -1,7 +1,7 @@
 // Renders frames of the scene off screen: a PNG to look at, or plain text.
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
-//               [--out frame.png] [--text] [--no-hud]
+//               [--out frame.png] [--text] [--no-hud] [--lowest 0]
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
@@ -16,6 +16,7 @@ var seed: UInt64 = 7
 var out = "frame.png"
 var asText = false
 var hud = true
+var lowest: Float = 0
 var debug = false
 var video: (start: Double, length: Double, fps: Double)?
 
@@ -33,6 +34,7 @@ while !args.isEmpty {
     case "--out": out = value()
     case "--text": asText = true
     case "--no-hud": hud = false
+    case "--lowest": lowest = Float(value()) ?? 0
     case "--debug": debug = true
     case "--video":
         // start,duration,fps: raw BGRA frames on standard output, for ffmpeg
@@ -55,6 +57,7 @@ let pw = Int(CGFloat(width) * scale), ph = Int(CGFloat(height) * scale)
 renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale)
 let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed)
 scene.showHUD = hud
+scene.lowest = lowest
 FileHandle.standardError.write("grid \(renderer.cols)x\(renderer.rows), cell \(renderer.cellW)x\(renderer.cellH) px\n".data(using: .utf8)!)
 
 let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: pw, height: ph, mipmapped: false)

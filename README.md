@@ -85,13 +85,16 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has three controls:
+The **Options…** button in System Settings has four controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
 - **Volume.**
 - **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
   readout in the top left corner.
+- **Fish's lowest level.** How far down the fish swims. At 0.0 it goes all the
+  way down, in among the arms of the anemone and low over the sand. At 1.0 it
+  stays near the top of its range, about as in 1.0.3. The default is 0.0.
 
 ## How it works
 

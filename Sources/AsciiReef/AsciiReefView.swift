@@ -25,6 +25,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var musicDeadline: CFTimeInterval = 0
     private var stopped = false
     private var showHUD = true
+    private var lowest: Float = 0
     private var sheet: SettingsSheet?
     /// frames that made it to the screen (the test host reads this)
     @objc public private(set) dynamic var framesDrawn = 0
@@ -79,6 +80,7 @@ public final class AsciiReefView: ScreenSaverView {
         stopped = false
         lastFrame = 0
         showHUD = Settings.hud
+        lowest = Settings.lowest
         // Decided over the first seconds: the view has to get its real size
         // first, and the system takes a moment to bring the saver forward.
         musicPending = true
@@ -146,9 +148,13 @@ public final class AsciiReefView: ScreenSaverView {
     private func makeTargets(_ device: MTLDevice, width w: Int, height h: Int) -> Bool {
         surfaces = []
         targets = []
+        // Metal wants each row of a texture over an IOSurface to start on an
+        // aligned address; a window can be any width, so pad the rows
+        let align = max(device.minimumLinearTextureAlignment(for: .bgra8Unorm), 64)
+        let row = (w * 4 + align - 1) / align * align
         for _ in 0..<2 {
             guard let surface = IOSurface(properties: [
-                .width: w, .height: h, .bytesPerElement: 4, .bytesPerRow: w * 4,
+                .width: w, .height: h, .bytesPerElement: 4, .bytesPerRow: row,
                 .pixelFormat: kCVPixelFormatType_32BGRA,
             ]) else { return false }
             let ref = unsafeBitCast(surface, to: IOSurfaceRef.self)
@@ -197,6 +203,7 @@ public final class AsciiReefView: ScreenSaverView {
         let dt = lastFrame == 0 ? 1.0 / 30.0 : now - lastFrame
         lastFrame = now
         scene.showHUD = showHUD && !isThumbnail
+        scene.lowest = lowest
         scene.advance(Float(dt))
         scene.render()
 
@@ -227,6 +234,7 @@ public final class AsciiReefView: ScreenSaverView {
         s.onChange = { [weak self] in
             guard let self = self else { return }
             self.showHUD = Settings.hud
+            self.lowest = Settings.lowest
             if Settings.music {
                 if self.isAnimating && !self.holdsMusic {
                     self.startMusicIfWanted()
