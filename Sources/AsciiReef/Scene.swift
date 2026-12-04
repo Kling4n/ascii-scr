@@ -18,6 +18,8 @@ final class ReefScene {
 
     var showFish = true
     var showCrab = true
+    /// shown in place of the status line
+    var hudText: String?
 
     let fish = Fish()
     let crab: Crab
@@ -49,7 +51,8 @@ final class ReefScene {
     private var glowA: [V3]
     private var glowB: [V3]
 
-    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64) {
+    /// `crabOnly`: bare sand and the crab close up, to look at it.
+    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64, crabOnly: Bool = false) {
         self.cols = max(cols, 8)
         self.rows = max(rows, 4)
         buf = CellBuffer(cols: self.cols, rows: self.rows)
@@ -63,14 +66,15 @@ final class ReefScene {
         // a portrait one more water above.
         let gridAspect = Float(self.cols) / (Float(self.rows) * cellAspect)
         let landscape = gridAspect >= 2.5 / 2.35
+        let zoom: Float = crabOnly ? 2.0 : 1
         if landscape {
-            visH = 2.35
+            visH = 2.35 / zoom
             visW = visH * gridAspect
         } else {
-            visW = 2.5
+            visW = 2.5 / zoom
             visH = visW / gridAspect
         }
-        let horizon: Float = landscape ? 0.69 : 0.74
+        let horizon: Float = crabOnly ? 0.3 : (landscape ? 0.69 : 0.74)
         cam.aspect = cellAspect
         cam.focal = Float(self.rows) * cam.pos.z / visH
         cam.cx = Float(self.cols) / 2
@@ -78,8 +82,8 @@ final class ReefScene {
         topY = cam.pos.y + horizon * visH
 
         let rx = clampf(visW * 0.24, 0.7, 1.1)
-        seabed = Seabed(rx: rx, rz: 0.7, seed: seed)
-        anemone = Anemone(on: seabed, count: Int(36 * rx / 0.9), rng: &rng)
+        seabed = Seabed(rx: rx, rz: 0.7, seed: seed, bare: crabOnly)
+        anemone = Anemone(on: seabed, count: crabOnly ? 0 : Int(36 * rx / 0.9), rng: &rng)
         bounds = SwimBounds(
             seabed: seabed,
             halfW: min(visW * 0.5, 3.8), top: min(topY, 3.6), eye: cam.pos,
@@ -92,7 +96,11 @@ final class ReefScene {
             seabed: seabed, halfW: min(visW * 0.5, 3.8), eye: cam.pos, zBack: -1.7, zFront: zFront, home: rx, homeZ: anemone.rz)
         // its own dice, so the fish swims the way it did before there was a crab
         crabRng = RNG(seed ^ 0xC4AB)
-        crab = Crab(at: V3(-0.8 * ground.reach(-1.1), 0, -1.1), ground: ground)
+        if crabOnly {
+            ground.stage = V3(0, 0, 1.3)
+            showFish = false
+        }
+        crab = Crab(at: crabOnly ? ground.stage! : V3(-0.8 * ground.reach(-1.1), 0, -1.1), ground: ground)
 
         for _ in 0..<Int(70 * max(visW, visH) / 2.7) {
             snow.append(Snow(
@@ -101,7 +109,7 @@ final class ReefScene {
         }
 
         // a few sea fans beside the anemone
-        let spots: [Float] = landscape ? [-1.0, 1.0, -1.75] : [-1.0, 1.0]
+        let spots: [Float] = crabOnly ? [] : (landscape ? [-1.0, 1.0, -1.75] : [-1.0, 1.0])
         for side in spots {
             let x = side * (rx + rng.range(0.45, 0.8))
             if abs(x) > visW * 0.5 + 0.2 { continue }
@@ -204,7 +212,7 @@ final class ReefScene {
 
     func render() {
         // the eye drifts a little, enough for the layers to slide over each other
-        cam.pos.x = 0.22 * sin(time * 0.045)
+        cam.pos.x = seabed.bare ? 0 : 0.22 * sin(time * 0.045)
         cam.pos.y = 0.45 + 0.03 * sin(time * 0.037)
 
         buf.clear()
@@ -277,7 +285,7 @@ final class ReefScene {
         let p = buf.par[i], zd = buf.depth[i]
         let e = seabed.spread(p.x, p.z)
         let (sx, sz) = seabed.slope(p.x, p.z)
-        if e < 1 {
+        if e < 1 && !seabed.bare {
             // the body of the anemone: a dim grain that fades out into the sand
             let nrm = norm(V3(-sx, 1, -sz))
             let l = (0.08 + 0.16 * max(0, simd_dot(nrm, sideLight))) * smooth(1.1, 0.75, e) * armFog(zd)
@@ -299,8 +307,10 @@ final class ReefScene {
         b *= 1 + 0.35 * sin(p.z * 11 + 4 * vnoise(p.x * 0.7, p.z * 0.7)) * smooth(6.5, 3.5, zd)
         b *= fade
         // it is dark under the anemone
-        let ex = p.x / (anemone.rx * 1.25), ez = p.z / 1.0
-        b *= 0.15 + 0.85 * smooth(0.45, 1.25, (ex * ex + ez * ez).squareRoot())
+        if !seabed.bare {
+            let ex = p.x / (anemone.rx * 1.25), ez = p.z / 1.0
+            b *= 0.15 + 0.85 * smooth(0.45, 1.25, (ex * ex + ez * ez).squareRoot())
+        }
         if showCrab {
             let dx = p.x - crab.pos.x, dz = (p.z - crab.pos.z) * 1.3
             b *= 0.2 + 0.8 * smooth(0.12, 0.42, (dx * dx + dz * dz).squareRoot())
@@ -448,9 +458,9 @@ final class ReefScene {
         if b.mat[i] == Mat.limb {
             let base = Crab.limbColor(p.x)
             let e = b.rim(c, r)
-            if p.x < 2 {
+            if p.x < 2 && !crab.outlinedLegs {
                 // a leg is a bundle of strokes that run along it, darker at its edges
-                return (strokeGlyph(p.y, p.z), base * ((0.42 + 0.58 * l) * (e.edge ? 0.6 : 1)))
+                return (strokeGlyph(p.y, p.z), base * ((0.42 + 0.58 * l) * (e.edge ? 0.5 : 1)))
             }
             if e.edge { return (rimGlyph(e.gx, e.gy, round: true), base * (0.42 + 0.58 * l)) }
             return (fill, base * (0.4 + 0.66 * l))
@@ -468,9 +478,9 @@ final class ReefScene {
 
     private func drawHUD() {
         guard rows > 24, cols > 60 else { return }
-        let text = showFish
+        let text = hudText ?? (showFish
             ? String(format: "tail %.1f Hz   speed %.2f   chars %d", fish.hz, fish.speed, charCount)
-            : "chars \(charCount)"
+            : "chars \(charCount)")
         let row = 2
         var col = 4
         let tint = V3(0.50, 0.55, 0.63)

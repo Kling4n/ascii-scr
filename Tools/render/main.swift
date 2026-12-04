@@ -2,6 +2,8 @@
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
+//               [--outline] [--fidget]       the crab's legs outlined and filled; the crab never quite still
+//               [--crab-only]                the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
@@ -19,6 +21,8 @@ var hud = true
 var lowest: Float = 0
 var debug = false
 var showFish = true, showCrab = true
+var crabOnly = false
+var outline = false, fidget = false
 var video: (start: Double, length: Double, fps: Double)?
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -39,6 +43,9 @@ while !args.isEmpty {
     case "--debug": debug = true
     case "--no-fish": showFish = false
     case "--no-crab": showCrab = false
+    case "--crab-only": crabOnly = true
+    case "--outline": outline = true
+    case "--fidget": fidget = true
     case "--video":
         // start,duration,fps: raw BGRA frames on standard output, for ffmpeg
         let p = value().split(separator: ",").compactMap { Double($0) }
@@ -58,10 +65,13 @@ else {
 
 let pw = Int(CGFloat(width) * scale), ph = Int(CGFloat(height) * scale)
 renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale)
-let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed)
+let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed,
+                      crabOnly: crabOnly)
+scene.crab.outlinedLegs = outline
+scene.crab.lively = fidget
 scene.showHUD = hud
 scene.lowest = lowest
-scene.showFish = showFish
+if !crabOnly { scene.showFish = showFish }
 scene.showCrab = showCrab
 FileHandle.standardError.write("grid \(renderer.cols)x\(renderer.rows), cell \(renderer.cellW)x\(renderer.cellH) px\n".data(using: .utf8)!)
 

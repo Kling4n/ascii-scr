@@ -12,10 +12,13 @@ final class Seabed {
     private var grid: [Float]
     let rx: Float
     let rz: Float
+    /// plain sand, no anemone
+    let bare: Bool
 
-    init(rx: Float, rz: Float, seed: UInt64) {
+    init(rx: Float, rz: Float, seed: UInt64, bare: Bool = false) {
         self.rx = rx
         self.rz = rz
+        self.bare = bare
         nx = Int(24 / Seabed.cell) + 1
         nz = Int(17.4 / Seabed.cell) + 1
         grid = [Float](repeating: 0, count: nx * nz)
@@ -31,10 +34,10 @@ final class Seabed {
                 let dunes = 0.2 * (vnoise(x * 0.33 + ox, z * 0.26 + oz) - 0.5)
                     + 0.16 * (vnoise(x * 0.85 + oz, z * 0.7 + ox) - 0.5)
                     + 0.04 * (vnoise(x * 2.1 + ox, z * 1.7 + oz) - 0.5)
-                let rise = 0.14 * exp(-e * e / 5)
+                let rise = bare ? 0 : 0.14 * exp(-e * e / 5)
                 // level ground where the anemone stands
                 grid[j * nx + i] = dunes * (0.25 + 0.75 * smooth(1.05, 1.9, e)) + rise
-                    + front * smooth(0.1, 0.9, near * x) + Seabed.body(e)
+                    + (bare ? 0 : front * smooth(0.1, 0.9, near * x) + Seabed.body(e))
             }
         }
     }

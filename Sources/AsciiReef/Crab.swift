@@ -21,6 +21,8 @@ struct CrabGround {
     var homeZ: Float
     /// the feet of the sea fans
     var posts: [V3] = []
+    /// set to keep the crab to a small patch around this place, for looking at it
+    var stage: V3?
 
     func spread(_ x: Float, _ z: Float) -> Float { seabed.spread(x, z) }
     func height(_ x: Float, _ z: Float) -> Float { seabed.height(x, z) }
@@ -65,8 +67,12 @@ final class Crab: Mover {
         let rest: V3
         let stride: Float
         let length: Float
+        /// how far its knee leans forward, and how strongly it is bowed
+        let lean: Float
+        let bow: Float
         var foot = V3.zero
         var from = V3.zero
+        var nudge = V3.zero
         var swing: Float = 1
     }
 
@@ -84,6 +90,11 @@ final class Crab: Mover {
         var clock: Float
         var spot = V3.zero
     }
+
+    /// Legs drawn with an outline and a filling, like the claws, not as strokes.
+    var outlinedLegs = false
+    /// Never quite still: it shifts its weight and lifts a foot now and then.
+    var lively = false
 
     private(set) var pos: V3
     private(set) var vel = V3.zero
@@ -110,9 +121,12 @@ final class Crab: Mover {
     private var detour: Float = 0
     private var dart: Float = 0
     private var dartLeft: Float = 0
-    private var crouch: Float = 0
     private var swingTime: Float = 0.4
     private var fidgetLeft: Float = 5
+    private var settled = false
+    private var flat: Float = 0
+    private var tapLeft: Float = 1
+    private var showLeft: Float = 14
     private var shuffling = false
     private var restYaw: Float = .pi / 2
     private(set) var rear: Float = 0
@@ -124,9 +138,11 @@ final class Crab: Mover {
     init(at start: V3, ground g: CrabGround) {
         pos = V3(start.x, g.height(start.x, start.z) + Crab.stance * Crab.W, start.z)
         target = pos
-        let fan: [Float] = [0.6, 0.2, -0.2, -0.6]
-        let reach: [Float] = [0.62, 0.80, 0.83, 0.66]
-        let length: [Float] = [0.8, 1, 1, 0.82]
+        let fan: [Float] = [0.75, 0.25, -0.3, -0.8]
+        let reach: [Float] = [0.56, 0.80, 0.86, 0.62]
+        let length: [Float] = [0.74, 1, 0.94, 0.8]
+        let lean: [Float] = [0.3, 0.1, -0.12, -0.32]
+        let bow: [Float] = [0.8, 1.15, 1, 1.25]
         let hipF: [Float] = [0.30, 0.10, -0.10, -0.30]
         for side in [Float(-1), 1] {
             for i in 0..<4 {
@@ -134,7 +150,8 @@ final class Crab: Mover {
                     side: side, group: (i + (side > 0 ? 0 : 1)) % 2,
                     hip: V3(hipF[i], -0.04, side * 0.44),
                     rest: V3(hipF[i] + reach[i] * sin(fan[i]), 0, side * (0.44 + reach[i] * cos(fan[i]))),
-                    stride: 0.09 * (0.9 + 0.07 * Float(i)), length: length[i]))
+                    stride: 0.09 * (0.9 + 0.07 * Float(i)), length: length[i],
+                    lean: lean[i], bow: bow[i] * (side > 0 ? 1 : 0.9)))
             }
             claws.append(Claw(side: side, hand: Crab.carry * V3(1, 1, side), aim: Crab.carryAim * V3(1, 1, side),
                               clock: side > 0 ? 0 : 0.5))
@@ -148,7 +165,9 @@ final class Crab: Mover {
 
     private func home(_ l: Leg, _ g: CrabGround) -> V3 {
         let f = V3(cos(yaw), 0, sin(yaw)), s = V3(-sin(yaw), 0, cos(yaw))
-        var p = pos + (f * l.rest.x + s * l.rest.z) * Crab.W + vel * swingTime
+        // settled down, the feet stand further out from the hips
+        let rest = l.hip + (l.rest - l.hip) * (1 + 0.3 * flat)
+        var p = pos + (f * rest.x + s * rest.z) * Crab.W + vel * swingTime + l.nudge
         p.y = g.height(p.x, p.z)
         return p
     }
@@ -161,6 +180,11 @@ final class Crab: Mover {
         detour = 0
         pace = rng.range(0.24, 0.38)
         burstLeft = rng.range(0.8, 2.4)
+        if let stage = g.stage {
+            inAnemone = false
+            target = stage + V3(rng.range(-0.15, 0.15), 0, rng.range(-0.12, 0.12))
+            return
+        }
         let r = rng.uni()
         inAnemone = r < 0.1
         if inAnemone {
@@ -191,14 +215,16 @@ final class Crab: Mover {
         }
     }
 
-    private func arrive(_ rng: inout RNG) {
+    private func arrive(_ rng: inout RNG, _ g: CrabGround) {
         walking = false
         if shuffling {
             shuffling = false
             return
         }
         foraging = rng.uni() < 0.7
+        settled = rng.uni() < 0.3
         busyLeft = inAnemone ? rng.range(15, 30) : rng.range(40, 90)
+        if g.stage != nil { busyLeft = rng.range(8, 14) }
         fidgetLeft = rng.range(4, 10)
         restYaw = rng.range(-.pi, .pi)
     }
@@ -220,6 +246,8 @@ final class Crab: Mover {
             pauseLeft = 0
         } else {
             foraging = r < 0.8
+            // now and then it settles low and wide for a while, then gets up again
+            settled = rng.uni() < 0.4
             if rng.uni() < 0.3 { restYaw = wrapAngle(yaw + rng.range(-1.2, 1.2)) }
         }
     }
@@ -267,12 +295,22 @@ final class Crab: Mover {
     func update(dt: Float, t: Float, rng: inout RNG, ground g: CrabGround, fish: Fish?) {
         clock = t
         watch(fish, &rng, dt)
+        if g.stage != nil {
+            // nobody to be startled by here, so it shows its claws now and then anyway
+            showLeft -= dt
+            if showLeft <= 0 {
+                showLeft = rng.range(16, 24)
+                alarmLeft = 3
+                dart = rng.uni() < 0.5 ? 1 : -1
+                dartLeft = 0.6
+            }
+        }
 
         var to = V3(target.x - pos.x, 0, target.z - pos.z)
         var dist = simd_length(to)
         if walking {
             legTime += dt
-            if dist < 0.06 || legTime > 90 { arrive(&rng) }
+            if dist < 0.06 || legTime > 90 { arrive(&rng, g) }
         } else if rear < 0.3 {
             busyLeft -= dt
             fidgetLeft -= dt
@@ -329,13 +367,20 @@ final class Crab: Mover {
         }
         pos += vel * dt
 
-        stepLegs(dt, g)
+        if lively && speed < 0.02 && rear < 0.3 {
+            // never quite still: it shifts its weight and lifts a foot now and then
+            pos += flatS * (0.011 * cos(t * 0.9) * 0.9 * dt)
+            yaw += 0.035 * cos(t * 0.6) * 0.6 * dt
+        }
+        stepLegs(dt, &rng, g)
 
-        let resting = !walking && !foraging && rear < 0.3
-        crouch += ((resting ? 1 : 0) - crouch) * min(1, dt * 2)
+        // it sinks down slowly and is up at once
+        let low = !walking && rear < 0.3 && (settled || !foraging)
+        flat += ((low ? 1 : 0) - flat) * min(1, dt * (low ? 1.2 : 4))
         var floor: Float = 0
         for l in legs { floor += g.height(l.foot.x, l.foot.z) }
-        let wantY = floor / Float(legs.count) + Crab.stance * Crab.W * (1 + 0.22 * rear - 0.3 * crouch)
+        var wantY = floor / Float(legs.count) + Crab.stance * Crab.W * (1 + 0.22 * rear) * (1 - 0.3 * flat)
+        if lively { wantY += 0.006 * sin(t * 1.7) }
         pos.y += (wantY - pos.y) * min(1, dt * 6)
 
         let e: Float = 0.12
@@ -362,8 +407,16 @@ final class Crab: Mover {
     }
 
     /// Two sets of four take turns: a foot stays where it was put until the body has left it behind.
-    private func stepLegs(_ dt: Float, _ g: CrabGround) {
+    private func stepLegs(_ dt: Float, _ rng: inout RNG, _ g: CrabGround) {
         let pace = simd_length(vel)
+        tapLeft -= dt
+        if lively && pace < 0.02 && tapLeft <= 0 && !legs.contains(where: { $0.swing < 1 }) {
+            tapLeft = rng.range(0.5, 2)
+            let k = rng.int(legs.count)
+            legs[k].nudge = V3(rng.range(-0.035, 0.035), 0, rng.range(-0.035, 0.035))
+            legs[k].from = legs[k].foot
+            legs[k].swing = 0
+        }
         let longer = 1 + 1.2 * min(pace / 0.4, 1)
         swingTime = clampf(0.07 * longer / max(pace, 0.02), 0.12, 0.4)
         var swinging = [0, 0]
@@ -438,7 +491,7 @@ final class Crab: Mover {
         // over an edge the foot hangs where the leg ends
         let span = l.foot - hip
         let foot = hip + span * min(1, (upper + lower) * 0.98 / max(simd_length(span), 1e-4))
-        let knee = joint(hip, foot, upper, lower, bend: U + S * (0.25 * l.side))
+        let knee = joint(hip, foot, upper, lower, bend: U + S * (0.25 * l.side) + F * l.lean)
         return (hip, knee, lerp(knee, foot, 0.55) + S * (0.03 * W * l.side), foot)
     }
 
@@ -507,7 +560,10 @@ final class Crab: Mover {
     /// Colour along a limb: 0...1 runs down a leg to its toe, 2...3 along a claw to the tips of its fingers.
     static func limbColor(_ tone: Float) -> V3 {
         if tone >= 2 { return lerp(red, pale, smooth(2.15, 2.75, tone)) }
-        return tone < 0.6 ? lerp(red, orange, tone / 0.6) : lerp(orange, yellow, (tone - 0.6) / 0.4)
+        // red thigh, orange shin, a pale last joint with a dark tip, and a light band at each joint
+        var c = tone < 0.45 ? lerp(red, orange, tone / 0.45 * 0.5) : lerp(orange, yellow, (tone - 0.45) / 0.55)
+        for at in [Float(0.4), 0.8] { c = lerp(c, pale, 0.55 * smooth(0.06, 0.01, abs(tone - at))) }
+        return lerp(c, deep, smooth(0.93, 1, tone))
     }
 
     var mouthGlyph: UInt8 {
@@ -606,11 +662,12 @@ final class Crab: Mover {
         }
 
         for (i, l) in legs.enumerated() {
-            let (hip, knee, shin, foot) = joints(l)
+            let (hip, knee, _, foot) = joints(l)
             // legs on the far side stand in the shade of the shell
-            let lit: Float = simd_dot(foot - pos, cam.pos - pos) > 0 ? 1 : 0.72
-            tube(buf, cam, [hip, knee, shin, foot], [0.1 * W, 0.095 * W, 0.07 * W, 0.028 * W], [0, 0.4, 0.7, 1],
-                 oid: Crab.limbOid + UInt16(i), lit: lit, time: time)
+            // and each leg is lit a little differently from the next, so they do not merge
+            let lit: Float = (simd_dot(foot - pos, cam.pos - pos) > 0 ? 1 : 0.7) * (i % 2 == 0 ? 1 : 0.8)
+            let (pts, rad, tone) = legCurve(hip, knee, foot, l)
+            tube(buf, cam, pts, rad, tone, oid: Crab.limbOid + UInt16(i), lit: lit, time: time)
         }
 
         for (i, c) in claws.enumerated() {
@@ -635,6 +692,39 @@ final class Crab: Mover {
             tube(buf, cam, [hinge, hinge + (along * 0.15 + out * 0.035) * W, hinge + along * (0.32 * W)],
                  [0.065 * W, 0.05 * W, 0.014 * W], [2.4, 2.7, 3.0], oid: Crab.limbOid + 14 + n, time: time)
         }
+    }
+
+    /// A leg as it is drawn: the thigh arched, the knee rounded, the shin bowed outwards and the
+    /// last joint hooked down, each part thicker in its middle than at its joints.
+    private func legCurve(_ hip: V3, _ knee: V3, _ foot: V3, _ l: Leg) -> ([V3], [Float], [Float]) {
+        let W = Crab.W
+        let out = norm(V3(foot.x - hip.x, 0, foot.z - hip.z), S * l.side)
+        let ctl = [
+            hip,
+            lerp(hip, knee, 0.5) + U * (0.04 * l.bow * W),
+            knee - U * (0.02 * W),
+            lerp(knee, foot, 0.5) + out * (0.06 * l.bow * W) + U * (0.02 * W),
+            lerp(knee, foot, 0.82) + out * (0.04 * l.bow * W),
+            foot,
+        ]
+        // how thick it is at each of those, and half way between them
+        let thick: [Float] = [0.09, 0.105, 0.1, 0.088, 0.066, 0.08, 0.076, 0.06, 0.044, 0.046, 0.016]
+        var pts = [V3](), rad = [Float](), tone = [Float]()
+        let spans = ctl.count - 1
+        for k in 0..<spans {
+            let p0 = ctl[max(k - 1, 0)], p1 = ctl[k], p2 = ctl[k + 1], p3 = ctl[min(k + 2, spans)]
+            for step in 0..<2 {
+                let t = Float(step) / 2, t2 = t * t, t3 = t2 * t
+                pts.append(((p1 * 2) + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2
+                    + (p1 * 3 - p0 - p2 * 3 + p3) * t3) * 0.5)
+                rad.append(thick[k * 2 + step] * W)
+                tone.append(Float(k * 2 + step) / Float(spans * 2))
+            }
+        }
+        pts.append(foot)
+        rad.append(thick[spans * 2] * W)
+        tone.append(1)
+        return (pts, rad, tone)
     }
 
     /// A round limb through `pts`, as thick as `rad` at each of them; `tone` picks the colour along it.

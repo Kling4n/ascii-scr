@@ -23,6 +23,8 @@ enum Settings {
         var lowest: Float = 0
         var fish = true
         var crab = true
+        var outline = false
+        var fidget = false
 
         /// Whatever `source` has a value for replaces what is here.
         mutating func take(_ source: (String) -> Any?) {
@@ -32,6 +34,8 @@ enum Settings {
             if let v = source("lowest") as? NSNumber { lowest = v.floatValue }
             if let v = source("fish") as? Bool { fish = v }
             if let v = source("crab") as? Bool { crab = v }
+            if let v = source("outline") as? Bool { outline = v }
+            if let v = source("fidget") as? Bool { fidget = v }
         }
     }
 
@@ -100,7 +104,7 @@ enum Settings {
         guard values != current() else { return }
         let saved: [String: Any] = [
             "music": values.music, "volume": values.volume, "hud": values.hud, "lowest": values.lowest,
-            "fish": values.fish, "crab": values.crab,
+            "fish": values.fish, "crab": values.crab, "outline": values.outline, "fidget": values.fidget,
         ]
         if let data = try? PropertyListSerialization.data(fromPropertyList: saved, format: .xml, options: 0) {
             try? FileManager.default.createDirectory(
@@ -140,25 +144,39 @@ enum Settings {
         get { current().crab }
         set { var v = current(); v.crab = newValue; save(v) }
     }
+
+    /// The crab's legs drawn with an outline and a filling, not as strokes.
+    static var outline: Bool {
+        get { current().outline }
+        set { var v = current(); v.outline = newValue; save(v) }
+    }
+
+    /// The crab never quite still.
+    static var fidget: Bool {
+        get { current().fidget }
+        set { var v = current(); v.fidget = newValue; save(v) }
+    }
 }
 
 /// The options sheet: built by hand, there is no nib in the bundle.
 final class SettingsSheet: NSObject {
     let window: NSWindow
-    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 296))
+    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 352))
     private var panel: NSPanel?
     private var watch: Timer?
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
     private let fishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
     private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
+    private let outlineBox = NSButton(checkboxWithTitle: "Outlined legs", target: nil, action: nil)
+    private let fidgetBox = NSButton(checkboxWithTitle: "Fidgets while it stands", target: nil, action: nil)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let lowestSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
     var onChange: (() -> Void)?
 
     override init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 296),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 352),
             styleMask: [.titled], backing: .buffered, defer: true)
         super.init()
         window.title = "ASCII Reef"
@@ -174,7 +192,7 @@ final class SettingsSheet: NSObject {
 
         musicBox.target = self
         musicBox.action = #selector(changed)
-        for box in [hudBox, fishBox, crabBox] {
+        for box in [hudBox, fishBox, crabBox, outlineBox, fidgetBox] {
             box.target = self
             box.action = #selector(changed)
         }
@@ -213,11 +231,26 @@ final class SettingsSheet: NSObject {
         let doneRow = NSStackView(views: [NSView(), done])
         doneRow.orientation = .horizontal
 
-        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, fishBox, lowestRow, marksRow, crabBox, doneRow])
+        outlineBox.toolTip = "The crab's legs drawn with an outline and a filling, like its claws, not as strokes."
+        fidgetBox.toolTip = "The crab is never quite still: it shifts its weight and lifts a foot now and then."
+        // what belongs to the crab sits under it, set in
+        let crabRows = [outlineBox, fidgetBox].map { box -> NSStackView in
+            let indent = NSView()
+            indent.widthAnchor.constraint(equalToConstant: 14).isActive = true
+            let row = NSStackView(views: [indent, box])
+            row.orientation = .horizontal
+            row.spacing = 4
+            row.setHuggingPriority(.defaultHigh, for: .vertical)
+            return row
+        }
+        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, fishBox, lowestRow, marksRow, crabBox]
+            + crabRows + [doneRow])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
         stack.setCustomSpacing(2, after: lowestRow)
+        stack.setCustomSpacing(8, after: crabBox)
+        stack.setCustomSpacing(8, after: crabRows[0])
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 18, right: 22)
         stack.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(stack)
@@ -247,6 +280,10 @@ final class SettingsSheet: NSObject {
         lowestSlider.isEnabled = Settings.fish
         fishBox.state = Settings.fish ? .on : .off
         crabBox.state = Settings.crab ? .on : .off
+        outlineBox.state = Settings.outline ? .on : .off
+        fidgetBox.state = Settings.fidget ? .on : .off
+        outlineBox.isEnabled = Settings.crab
+        fidgetBox.isEnabled = Settings.crab
     }
 
     @objc private func changed() {
@@ -256,6 +293,10 @@ final class SettingsSheet: NSObject {
         Settings.lowest = lowestSlider.floatValue
         Settings.fish = fishBox.state == .on
         Settings.crab = crabBox.state == .on
+        Settings.outline = outlineBox.state == .on
+        Settings.fidget = fidgetBox.state == .on
+        outlineBox.isEnabled = Settings.crab
+        fidgetBox.isEnabled = Settings.crab
         slider.isEnabled = Settings.music
         lowestSlider.isEnabled = Settings.fish
         onChange?()

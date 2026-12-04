@@ -88,7 +88,7 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has six controls:
+The **Options…** button in System Settings has eight controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
@@ -100,6 +100,10 @@ The **Options…** button in System Settings has six controls:
   stays near the top of its range, about as in 1.0.3. The default is 0.0.
 - **Fish** and **Crab.** Who lives on the reef. Both are on by default; turn
   either off and the other has the anemone to itself.
+- **Outlined legs.** The crab's legs are drawn as strokes that run along them.
+  With this on they get an outline and a filling, like its claws. Off by default.
+- **Fidgets while it stands.** With this on the crab is never quite still: it
+  shifts its weight and lifts a foot now and then. Off by default.
 
 ## How it works
 
@@ -163,7 +167,7 @@ get a different piece.
 | `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
 | `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
 | `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5 crab=off` | changes them; a running saver picks them up on the next frame |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5 fidget=on` | changes them; a running saver picks them up on the next frame |
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |
