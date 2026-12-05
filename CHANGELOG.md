@@ -16,6 +16,8 @@
   crab is set down at one of the places it goes to, each fish anywhere in its
   water, facing any way. `reef-render` keeps the fixed start, for pictures
   that can be made again; `--scatter` gives it what the saver does.
+- "Fish's lowest" is an option of the aquarium too: its fish keeps to the
+  top of the tank the same way. `reefctl set tanklowest=0..1`.
 - The status line ends with the frames drawn a second: 30 as long as the
   picture keeps up.
 

@@ -126,9 +126,10 @@ is saved as you change it. The window can be resized and zoomed.
 - **Fish.** Whether the fish lives in the scene. On for the reef, off for the
   aquarium by default: turn it on there and a small clownfish shares the tank.
 - **How many.** One to five fish. The default is one.
-- **Fish's lowest** (reef). How far down the fish swims. At 0.00 it goes all
-  the way down, in among the arms of the anemone and low over the sand. At
-  1.00 it stays near the top of its range, about as in 1.0.3. The default is 0.00.
+- **Fish's lowest.** How far down the fish swims. At 0.00 it goes all the way
+  down: on the reef in among the arms of the anemone and low over the sand, in
+  the aquarium down to the grass and the stones. At 1.00 it stays near the top
+  of its range. The default is 0.00.
 - **Fish size** and **Crab size.** Larger or smaller than the scene makes them,
   from -95% to +200%.
 - **Size spread.** With more than one fish, how far they are from one size.

@@ -11,7 +11,7 @@
 #                                     outline=on|off (the crab's legs on the reef: outlined and filled, or strokes)
 #                                     scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tankoutline=on|off
 #                                     fishcount=1..5 fishsize=-0.95..2 fishspread=0..0.5 crabsize=-0.95..2,
-#                                     and the same four with tank in front for the aquarium;
+#                                     and the same four and lowest with tank in front for the aquarium;
 #                                     charsize=0.05..2 (the size of the characters, for both scenes)
 #   Tools/reefctl start               start the screen saver now
 #   Tools/reefctl stop                dismiss it (a press of shift)
@@ -155,7 +155,7 @@ get)
 
 set)
     shift
-    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tankoutline=on|off fishcount=1..5 fishsize=-0.95..2 fishspread=0..0.5 crabsize=-0.95..2 (and tank… for the aquarium) charsize=0.05..2"
+    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tankoutline=on|off fishcount=1..5 fishsize=-0.95..2 fishspread=0..0.5 crabsize=-0.95..2 (and tank… for the aquarium, tanklowest= too) charsize=0.05..2"
     python3 -I - "$SETTINGS" "$@" <<'EOF'
 import os, plistlib, sys
 path, pairs = sys.argv[1], sys.argv[2:]
@@ -164,7 +164,7 @@ values = {"music": True, "volume": 0.6, "hud": True, "lowest": 0.0, "fish": True
           "tankOutline": False, "charSize": 1.0}
 sizes = {"fishSize": (-0.95, 2), "fishSpread": (0, 0.5), "crabSize": (-0.95, 2)}
 names = ["tankFish", "tankCrab", "tankOutline", "fishCount", *sizes]
-names += ["tank" + n[0].upper() + n[1:] for n in names[3:]]
+names += ["tank" + n[0].upper() + n[1:] for n in names[3:]] + ["tankLowest"]
 names.append("charSize")
 if os.path.exists(path):
     values.update(plistlib.load(open(path, "rb")))
@@ -195,7 +195,7 @@ for pair in pairs:
         if not 0.05 <= v <= 2:
             sys.exit(f"reefctl: {key} is between 0.05 and 2")
         values[key] = v
-    elif key in ("volume", "lowest"):
+    elif key in ("volume", "lowest", "tankLowest"):
         v = float(raw)
         if not 0 <= v <= 1:
             sys.exit(f"reefctl: {key} is between 0 and 1")
