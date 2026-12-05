@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0
+
+- A crab lives on the reef now, a Sally Lightfoot. It keeps to the
+  background: it sits for a minute or so behind or beside the anemone and
+  picks at the sand with its claws, then runs sideways to another spot in
+  short bursts. Sometimes it comes out in front or climbs in among the arms
+  of the anemone. When the fish swims up to look at it, it rears, puts its
+  claws up and snaps them, and may dart away; the fish backs off.
+- It moves like a crab under water. The legs on the side it is going to reach
+  out and pull, those behind push; they do not keep to a fixed order, and no
+  two steps are alike. At a run it shoves off the sand and glides. Its eyes
+  look about on their own, on stalks that bend; it wipes an eye with a claw,
+  tries a claw, stands up tall to look around, stretches a leg. It gets
+  restless in fits: for a few seconds it shifts its weight and lifts a foot
+  or two, then it is still again.
+- The sea floor is no longer flat: low dunes, and a rise the anemone sits on.
+  A claw digging into the sand leaves a hollow that slowly fills in, and
+  raises a small cloud of silt; so do its feet at a run.
+- New options: "Fish" and "Crab" choose who lives on the reef; "Legs"
+  chooses how the crab's legs are drawn, with an outline and a filling or as
+  strokes that run along them.
+- `make crab` opens the crab alone, close up. `reef-render` has
+  `--crab-only`, `--no-fish`, `--no-crab`, `--strokes`, `--still`, and
+  `--cues` to list when a claw snapped, a foot came down or the sand was dug,
+  for putting sound to a recording.
+
 ## 1.0.6
 
 - "Options…" works every time. On macOS 26 it worked only the first time

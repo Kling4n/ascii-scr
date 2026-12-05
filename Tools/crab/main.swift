@@ -1,6 +1,6 @@
 // The crab on its own, close up:
 //
-//   reef-crab        1: legs outlined and filled or drawn as strokes, 2: fidgeting, q: quit
+//   reef-crab        1: legs outlined and filled or drawn as strokes, 2: restless in fits or still, q: quit
 
 import AppKit
 import MetalKit
@@ -9,7 +9,7 @@ final class CrabView: MTKView, MTKViewDelegate {
     private var renderer: ReefRenderer?
     private var scene: ReefScene?
     private var last: CFTimeInterval = 0
-    private var outlined = false, lively = false
+    private var outlined = true, lively = true
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -44,7 +44,7 @@ final class CrabView: MTKView, MTKViewDelegate {
         scene.crab.outlinedLegs = outlined
         scene.crab.lively = lively
         func word(_ on: Bool) -> String { on ? "ON " : "off" }
-        scene.hudText = "[1] legs outlined and filled: \(word(outlined))   [2] fidgeting: \(word(lively))   [q] quit"
+        scene.hudText = "[1] legs outlined and filled: \(word(outlined))   [2] restless in fits: \(word(lively))   [q] quit"
         scene.advance(Float(dt))
         scene.render()
         _ = renderer.draw(scene: scene, pass: pass, present: drawable)

@@ -31,8 +31,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var lowest: Float = 0
     private var showFish = true
     private var showCrab = true
-    private var outline = false
-    private var fidget = false
+    private var outline = true
     private var sheet: SettingsSheet?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
@@ -139,7 +138,6 @@ public final class AsciiReefView: ScreenSaverView {
         showFish = Settings.fish
         showCrab = Settings.crab
         outline = Settings.outline
-        fidget = Settings.fidget
     }
 
     private func startMusicIfWanted() {
@@ -303,7 +301,6 @@ public final class AsciiReefView: ScreenSaverView {
         scene.showFish = showFish
         scene.showCrab = showCrab
         scene.crab.outlinedLegs = outline
-        scene.crab.lively = fidget
         scene.advance(Float(dt))
         scene.render()
 

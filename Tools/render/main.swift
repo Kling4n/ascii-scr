@@ -2,7 +2,7 @@
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
-//               [--outline] [--fidget]       the crab's legs outlined and filled; the crab never quite still
+//               [--strokes] [--still]        the crab's legs as strokes; the crab without its restless fits
 //               [--crab-only]                the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
@@ -22,8 +22,9 @@ var lowest: Float = 0
 var debug = false
 var showFish = true, showCrab = true
 var crabOnly = false
-var outline = false, fidget = false
+var outline = true, fidget = true
 var video: (start: Double, length: Double, fps: Double)?
+var cuesPath: String?
 
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
@@ -44,8 +45,10 @@ while !args.isEmpty {
     case "--no-fish": showFish = false
     case "--no-crab": showCrab = false
     case "--crab-only": crabOnly = true
-    case "--outline": outline = true
-    case "--fidget": fidget = true
+    case "--strokes": outline = false
+    case "--still": fidget = false
+    // with --video: when a claw snapped, a foot came down or the sand was dug, in seconds from the first frame
+    case "--cues": cuesPath = value()
     case "--video":
         // start,duration,fps: raw BGRA frames on standard output, for ffmpeg
         let p = value().split(separator: ",").compactMap { Double($0) }
@@ -87,6 +90,8 @@ if let v = video {
         scene.advance(step)
         t += 1 / v.fps
     }
+    scene.keepsCues = cuesPath != nil
+    let began = scene.time
     let out = FileHandle.standardOutput
     var pixels = [UInt8](repeating: 0, count: pw * ph * 4)
     for _ in 0..<Int((v.length * v.fps).rounded()) {
@@ -100,6 +105,10 @@ if let v = video {
         cmd.waitUntilCompleted()
         target.getBytes(&pixels, bytesPerRow: pw * 4, from: MTLRegionMake2D(0, 0, pw, ph), mipmapLevel: 0)
         out.write(Data(pixels))
+    }
+    if let path = cuesPath {
+        let lines = scene.cues.map { String(format: "%.3f %@ %.2f %.2f", $0.time - began, String(describing: $0.kind), $0.force, $0.pan) }
+        try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
     exit(0)
 }

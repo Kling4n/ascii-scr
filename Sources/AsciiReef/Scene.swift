@@ -20,6 +20,10 @@ final class ReefScene {
     var showCrab = true
     /// shown in place of the status line
     var hudText: String?
+    /// Set to keep a list of what could be heard, for putting sound to a recording: when, what,
+    /// how hard and where across the screen (-1...1).
+    var keepsCues = false
+    private(set) var cues: [(time: Float, kind: Crab.Stir.Kind, force: Float, pan: Float)] = []
 
     let fish = Fish()
     let crab: Crab
@@ -34,11 +38,14 @@ final class ReefScene {
 
     private struct Snow { var p: V3; var ph: Float; var sp: Float; var drift: Float }
     private struct Bubble { var p: V3; var v: Float; var ph: Float; var size: Float; var delay: Float }
+    /// Sand off the bottom: fine silt that hangs in the water, and grains that drop straight back.
+    private struct Silt { var p: V3; var v: V3; var age: Float; var life: Float; var grain: Bool }
     private struct Coral { var segs: [(a: V3, b: V3)]; var tips: [V3]; var ph: Float; var tint: V3; var foot: Float }
 
     private var rng: RNG
     private var snow: [Snow] = []
     private var bubbles: [Bubble] = []
+    private var silt: [Silt] = []
     private var corals: [Coral] = []
     private var nextBurst: Float = 5
     private var acc: Float = 0
@@ -74,7 +81,7 @@ final class ReefScene {
             visW = 2.5 / zoom
             visH = visW / gridAspect
         }
-        let horizon: Float = crabOnly ? 0.3 : (landscape ? 0.69 : 0.74)
+        let horizon: Float = crabOnly ? (landscape ? 0.3 : 0.42) : (landscape ? 0.69 : 0.74)
         cam.aspect = cellAspect
         cam.focal = Float(self.rows) * cam.pos.z / visH
         cam.cx = Float(self.cols) / 2
@@ -167,8 +174,16 @@ final class ReefScene {
         if showCrab {
             crab.update(dt: h, t: time, rng: &crabRng, ground: ground, fish: showFish ? fish : nil)
             movers.append(crab)
+            for s in crab.takeStirs() {
+                if keepsCues {
+                    cues.append((time, s.kind, s.force, clampf(cam.project(s.at).x / Float(cols) * 2 - 1, -1, 1)))
+                }
+                stir(s)
+            }
         }
         anemone.step(dt: h, t: time, movers: movers)
+        seabed.relax(h)
+        settleSilt(h)
 
         for i in 0..<snow.count {
             var s = snow[i]
@@ -205,6 +220,59 @@ final class ReefScene {
             } else {
                 k += 1
             }
+        }
+    }
+
+    /// The sand gives where it is dug into, and what was lying loose on it goes up into the water.
+    private func stir(_ s: Crab.Stir) {
+        guard s.kind != .snap, seabed.bare || seabed.spread(s.at.x, s.at.z) > 1.05 else { return }
+        var force = s.force
+        if s.kind == .step {
+            // only a foot coming down at a run raises anything, and not every one
+            guard force > 0.33, crabRng.uni() < 0.35 else { return }
+            force = 0.15 + 0.3 * force
+        }
+        let dig = s.kind == .dig
+        if dig { seabed.press(s.at.x, s.at.z, radius: 0.055, depth: 0.014) }
+        func fling(_ up: Float, _ out: Float, life: Float, grain: Bool) {
+            guard silt.count < 400 else { return }
+            let a = crabRng.range(0, TAU), away = V3(cos(a), 0, sin(a))
+            silt.append(Silt(p: s.at + away * crabRng.range(0, 0.03) + V3(0, 0.012, 0),
+                             v: away * out + V3(0, up, 0), age: 0, life: life, grain: grain))
+        }
+        let much = 0.4 + 0.6 * force
+        for _ in 0..<Int(3 + 13 * force) {
+            fling(crabRng.range(0.02, 0.12) * much, crabRng.range(0.04, 0.22) * much,
+                  life: crabRng.range(2, 4.5), grain: false)
+        }
+        if dig {
+            for _ in 0..<5 { fling(crabRng.range(0.15, 0.3), crabRng.range(0.04, 0.16), life: 3, grain: true) }
+        }
+    }
+
+    private func settleSilt(_ h: Float) {
+        var k = 0
+        while k < silt.count {
+            var s = silt[k]
+            s.age += h
+            if s.grain {
+                s.v.y -= 0.9 * h
+                s.v *= 1 - 0.8 * h
+            } else {
+                // the water stops it almost at once; then it drifts with the current and sinks slowly
+                s.v *= 1 - 2.4 * h
+                s.v.y -= 0.012 * h
+                s.p.x += (0.025 + 0.012 * sin(time * 1.1 + s.p.z * 31 + s.life * 5)) * h
+            }
+            s.p += s.v * h
+            let floor = seabed.height(s.p.x, s.p.z)
+            if s.age > s.life || (s.grain && s.p.y < floor) {
+                silt.remove(at: k)
+                continue
+            }
+            s.p.y = max(s.p.y, floor + 0.004)
+            silt[k] = s
+            k += 1
         }
     }
 
@@ -328,6 +396,23 @@ final class ReefScene {
             let b = 0.3 + 0.7 * w * w
             let g: UInt8 = b < 0.5 ? ch(".") : (b < 0.8 ? ch("+") : ch("*"))
             buf.plot(p, g, blue * (b * (0.45 + 0.55 * fog(p.z))))
+        }
+        let dust = rgb(226, 204, 164)
+        for s in silt {
+            let p = cam.project(s.p)
+            if p.z < 0.6 { continue }
+            if s.grain {
+                buf.plot(p, s.v.y > 0 ? ch("'") : ch(","), dust * (0.9 * fog(p.z)))
+                continue
+            }
+            // thick at first and hiding what is behind it; thinned out, it only shows against the sand and the water
+            let f = 1 - s.age / s.life
+            if f < 0.5 {
+                guard p.x >= 0, p.y >= 0, p.x < Float(cols), p.y < Float(rows) else { continue }
+                let m = buf.mat[Int(p.y) * cols + Int(p.x)]
+                if m != Mat.empty && m != Mat.sand && m != Mat.direct { continue }
+            }
+            buf.plot(p, f > 0.5 ? ch(":") : ch("."), dust * ((0.4 + 0.6 * f) * fog(p.z)))
         }
         let pale = rgb(170, 214, 255)
         for b in bubbles where b.delay <= 0 {
@@ -467,7 +552,6 @@ final class ReefScene {
         }
         let eye = b.oid[i] != Crab.shellOid
         let (base, mark) = crab.skin(p, eye: eye)
-        if mark == 1 { return (crab.mouthGlyph, base * (0.6 + 0.4 * l)) }
         if mark == 2 { return (ch("@"), base) }
         if eye { return (ch("0"), base * min(1, 0.55 + 0.6 * l)) }
         let e = b.rim(c, r)

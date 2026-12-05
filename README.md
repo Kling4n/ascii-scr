@@ -1,6 +1,6 @@
 <p align="center">
   <img src="docs/demo.gif" width="820"
-       alt="A clownfish drawn in text characters swims up to the screen, looks out and turns back to its anemone">
+       alt="A clownfish drawn in text characters swims up to a crab on the sand in front of its anemone; the crab raises its claws">
 </p>
 
 # ASCII Reef
@@ -8,8 +8,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 
-A macOS screen saver. A clownfish lives in a sea anemone, and all of it is drawn
-in text characters. A slow underwater ambient loop plays along.
+A macOS screen saver. A clownfish lives in a sea anemone, a crab keeps to the
+sand around it, and all of it is drawn in text characters. A slow underwater
+ambient loop plays along.
 
 ```sh
 brew install --cask a0s/ascii-reef/ascii-reef
@@ -17,17 +18,18 @@ brew install --cask a0s/ascii-reef/ascii-reef
 
 Then turn it on. See [Turn it on](#turn-it-on) for the steps with pictures.
 
-There is no video inside. The fish and the anemone are simulated on every frame,
-drawn into a grid of character cells and put on screen with Metal, so the fish
-never swims the same way twice. Sometimes it comes right up to the glass, looks
-at you for a few seconds and goes back. With several displays, each one gets its
-own fish.
+There is no video inside. The fish, the crab and the anemone are simulated on
+every frame, drawn into a grid of character cells and put on screen with Metal,
+so the fish never swims the same way twice. Sometimes it comes right up to the
+glass, looks at you for a few seconds and goes back. The crab sits and picks at
+the sand, runs sideways to another spot, and puts its claws up when the fish
+comes too close. With several displays, each one gets its own fish and crab.
 
 It was built with Claude Code. How that went:
 [the post on r/ClaudeCode](https://www.reddit.com/r/ClaudeCode/comments/1yc1qs6/built_a_macos_screen_saver_in_ascii_with_claude/).
 
 <p align="center">
-  <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, in front of the anemone">
+  <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, over the crab, which has its claws up">
 </p>
 
 ## Install
@@ -88,7 +90,7 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has eight controls:
+The **Options…** button in System Settings has seven controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
@@ -100,10 +102,9 @@ The **Options…** button in System Settings has eight controls:
   stays near the top of its range, about as in 1.0.3. The default is 0.0.
 - **Fish** and **Crab.** Who lives on the reef. Both are on by default; turn
   either off and the other has the anemone to itself.
-- **Outlined legs.** The crab's legs are drawn as strokes that run along them.
-  With this on they get an outline and a filling, like its claws. Off by default.
-- **Fidgets while it stands.** With this on the crab is never quite still: it
-  shifts its weight and lifts a foot now and then. Off by default.
+- **Legs.** How the crab's legs are drawn: **Outlined**, with an outline and a
+  filling like its claws, or **Strokes**, as lines that run along them. The
+  default is Outlined.
 
 ## How it works
 
@@ -118,11 +119,11 @@ of an arm, takes the stroke that runs in its direction: `|`, `/`, `\` or `-`.
 | File | What is in it |
 | --- | --- |
 | `Sources/AsciiReef/CellBuffer.swift` | The rasterizer: triangles, strokes, and the pass that finds the rim of each shape. |
-| `Sources/AsciiReef/Seabed.swift` | The floor: low dunes and the rise the anemone sits on, as a height map that everything stands on. |
+| `Sources/AsciiReef/Seabed.swift` | The floor: low dunes and the rise the anemone sits on, as a height map that everything stands on. A claw leaves a hollow in it that slowly fills in again. |
 | `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, the bending body, the face, and fins made of single rays. |
-| `Sources/AsciiReef/Crab.swift` | The crab, a Sally Lightfoot that keeps to the background: it runs sideways in short bursts behind and beside the anemone on eight legs that each find their own footing, stops dead, picks at the sand with its claws, climbs in among the arms and darts away when the fish comes close. |
+| `Sources/AsciiReef/Crab.swift` | The crab, a Sally Lightfoot that keeps to the background: it runs sideways in short bursts behind and beside the anemone on eight legs that each find their own footing, stops dead, picks at the sand with its claws, wipes an eye, climbs in among the arms, and puts its claws up and darts away when the fish comes close. Its eyes look about on their own, on stalks that bend. |
 | `Sources/AsciiReef/Anemone.swift` | The anemone: a low body and the arms that grow from it. Each arm is a chain of points that sways in the surge, springs back and moves out of the way of the fish and the crab. |
-| `Sources/AsciiReef/Scene.swift` | Light shafts, the sand with its lit crests and ripple marks, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
+| `Sources/AsciiReef/Scene.swift` | Light shafts, the sand with its lit crests and ripple marks, the silt the crab stirs up, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
 | `Sources/AsciiReef/Renderer.swift` | One full-screen Metal pass that looks each pixel up in a glyph atlas and adds a soft glow. |
 | `Sources/AsciiReef/AsciiReefView.swift` | The `ScreenSaverView`. |
 
@@ -146,6 +147,7 @@ get a different piece.
 | `make` | `build/AsciiReef.saver`, universal (arm64 and x86_64) |
 | `make install` | builds it, copies it to `~/Library/Screen Savers` and restarts the processes that host it |
 | `make run` | opens the saver in a window, with sound |
+| `make crab` | opens the crab alone, close up: `1` switches how its legs are drawn, `2` its restless fits |
 | `make check` | loads the bundle and draws 30 frames without showing anything |
 | `make frame` | renders one frame to `build/frame.png` |
 | `make promo` | renders 16:9 and 9:16 preview clips with sound into `promo/` (needs ffmpeg) |
@@ -167,7 +169,7 @@ get a different piece.
 | `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
 | `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
 | `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5 fidget=on` | changes them; a running saver picks them up on the next frame |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5 outline=off` | changes them; a running saver picks them up on the next frame |
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |

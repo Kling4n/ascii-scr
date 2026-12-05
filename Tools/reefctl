@@ -8,7 +8,7 @@
 #   Tools/reefctl idle <sec|0>        start the saver after this many seconds idle (0: never)
 #   Tools/reefctl get                 the options, as the saver reads them
 #   Tools/reefctl set k=v ...         music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off
-#                                     outline=on|off fidget=on|off (the crab's legs, its restlessness)
+#                                     outline=on|off (the crab's legs: outlined and filled, or strokes)
 #   Tools/reefctl start               start the screen saver now
 #   Tools/reefctl stop                dismiss it (a press of shift)
 #   Tools/reefctl hosts               legacyScreenSaver processes: age, CPU, what they loaded
@@ -143,23 +143,23 @@ get)
     if [ -f "$SETTINGS" ]; then
         plutil -convert json -o - "$SETTINGS" | python3 -I -c 'import json,sys; [print(f"{k}={v}") for k,v in sorted(json.load(sys.stdin).items())]'
     else
-        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 fish=True crab=True outline=False fidget=False)"
+        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 fish=True crab=True outline=True)"
     fi
     ;;
 
 set)
     shift
-    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off fidget=on|off"
+    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off"
     python3 -I - "$SETTINGS" "$@" <<'EOF'
 import os, plistlib, sys
 path, pairs = sys.argv[1], sys.argv[2:]
 values = {"music": True, "volume": 0.6, "hud": True, "lowest": 0.0, "fish": True, "crab": True,
-          "outline": False, "fidget": False}
+          "outline": True}
 if os.path.exists(path):
     values.update(plistlib.load(open(path, "rb")))
 for pair in pairs:
     key, _, raw = pair.partition("=")
-    if key in ("music", "hud", "fish", "crab", "outline", "fidget"):
+    if key in ("music", "hud", "fish", "crab", "outline"):
         if raw.lower() not in ("on", "off", "true", "false", "1", "0", "yes", "no"):
             sys.exit(f"reefctl: {key} is on or off")
         values[key] = raw.lower() in ("on", "true", "1", "yes")

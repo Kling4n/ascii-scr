@@ -85,7 +85,7 @@ build/reef-render: $(CORE) Tools/render/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefRender $(CORE) Tools/render/main.swift -o $@
 
-# the crab alone, close up, in a window: 1 switches how its legs are drawn, 2 its fidgeting
+# the crab alone, close up, in a window: 1 switches how its legs are drawn, 2 its restless fits
 build/reef-crab: $(CORE) Tools/crab/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefCrab $(CORE) Tools/crab/main.swift -o $@
@@ -97,7 +97,7 @@ frame: build/reef-render
 	build/reef-render --size 1512x982 --scale 2 --times 14.5 --out build/frame.png
 
 thumbnail: build/reef-render
-	build/reef-render --size 720x450 --scale 1 --times 14.5 --no-hud --out build/thumb.png
+	build/reef-render --size 720x450 --scale 1 --times 96 --still --no-hud --out build/thumb.png
 	sips -z 180 288 build/thumb.png --out Resources/thumbnail.png >/dev/null
 	sips -z 360 576 build/thumb.png --out Resources/thumbnail@2x.png >/dev/null
 
