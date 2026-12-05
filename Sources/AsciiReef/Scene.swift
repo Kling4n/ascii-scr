@@ -20,6 +20,13 @@ final class ReefScene {
 
     var showFish = true
     var showCrab = true
+    /// next to the size this place gives them, 1 as it is
+    var fishScale: Float = 1 { didSet { sizeFish() } }
+    /// how many of the school swim, 1...5
+    var fishCount = 1 { didSet { fishCount = min(max(fishCount, 1), school.count) } }
+    /// how far the fish of a school are from one size, 0...1 either way
+    var fishSpread: Float = 0 { didSet { sizeFish() } }
+    var crabScale: Float = 1 { didSet { crab.resize(Crab.baseW * crabScale, ground: place.ground) } }
     /// shown in place of the status line
     var hudText: String?
     /// Set to keep a list of what could be heard, for putting sound to a recording: when, what,
@@ -27,7 +34,9 @@ final class ReefScene {
     var keepsCues = false
     private(set) var cues: [(time: Float, kind: Crab.Stir.Kind, force: Float, pan: Float)] = []
 
-    let fish: Fish
+    let school: [Fish]
+    var fish: Fish { school[0] }
+    private var swimmers: ArraySlice<Fish> { showFish ? school.prefix(fishCount) : [] }
     let crab: Crab
     private var seabed: Seabed { place.seabed }
     private(set) var charCount = 0
@@ -73,8 +82,14 @@ final class ReefScene {
         crabRng = RNG(seed ^ 0xC4AB)
         if kind == .stage { showFish = false }
         crab = Crab(at: place.crabStart, ground: place.ground)
-        fish = Fish(size: place.fishSize)
-        fish.pos = place.fishStart
+        let place = place
+        school = (0..<5).map { i in
+            let f = Fish(size: place.fishSize, oid: i == 0 ? 1 : 300 + UInt16(i))
+            let k = place.fishSize / 1.2
+            f.pos = i == 0 ? place.fishStart
+                : place.bounds.fit(place.fishStart + V3(Float(i % 2 == 0 ? 1 : -1) * 0.7 * k * Float((i + 1) / 2), 0.25 * k * Float(i), -0.3 * k * Float(i)))
+            return f
+        }
         // let everything settle before the first frame
         for _ in 0..<90 { tick(1 / 60) }
     }
@@ -92,7 +107,7 @@ final class ReefScene {
 
     private func cast() {
         hazeFrom = place.hazeFrom
-        place.fish = showFish ? fish : nil
+        place.school = Array(swimmers)
         place.crab = showCrab ? crab : nil
     }
 
@@ -102,10 +117,12 @@ final class ReefScene {
         if showFish {
             place.bounds.crab = showCrab ? crab.pos : nil
             place.bounds.crabClawsUp = showCrab && crab.rear > 0.5
-            fish.update(dt: h, t: time, rng: &rng, bounds: place.bounds)
+            for f in swimmers { f.update(dt: h, t: time, rng: &rng, bounds: place.bounds) }
+            keepApart()
         }
         if showCrab {
-            crab.update(dt: h, t: time, rng: &crabRng, ground: place.ground, fish: showFish ? fish : nil)
+            let nearest = swimmers.min { simd_length($0.pos - crab.pos) < simd_length($1.pos - crab.pos) }
+            crab.update(dt: h, t: time, rng: &crabRng, ground: place.ground, fish: nearest)
             for s in crab.takeStirs() {
                 if keepsCues {
                     cues.append((time, s.kind, s.force, clampf(cam.project(s.at).x / Float(cols) * 2 - 1, -1, 1)))
@@ -115,6 +132,46 @@ final class ReefScene {
         }
         place.step(dt: h, t: time, rng: &rng)
         settleSilt(h)
+    }
+
+    /// how far each fish of the school is from the middle size, as a share of the spread
+    private static let sizeAt: [Float] = [0, 1, -1, 0.5, -0.5]
+
+    private func sizeFish() {
+        for (i, f) in school.enumerated() { f.size = place.fishSize * fishScale * (1 + fishSpread * ReefScene.sizeAt[i]) }
+    }
+
+    /// Two fish cannot be in one place: where their bodies, taken as a rod from snout to tail with some
+    /// thickness, would go into each other, each is pushed half the way out.
+    private func keepApart() {
+        let fish = Array(swimmers)
+        guard fish.count > 1 else { return }
+        for i in 0..<fish.count - 1 {
+            for j in (i + 1)..<fish.count {
+                let a = fish[i], b = fish[j]
+                let ra = 0.45 * a.size, rb = 0.45 * b.size
+                let (pa, pb) = closest(a.pos + a.F * ra, a.pos - a.F * ra, b.pos + b.F * rb, b.pos - b.F * rb)
+                let d = pb - pa, dist = simd_length(d)
+                let room = 0.27 * (a.size + b.size)
+                guard dist < room else { continue }
+                let away = dist > 1e-4 ? d / dist : V3(0, 1, 0)
+                let push = away * ((room - dist) * 0.5)
+                a.pos -= push
+                b.pos += push
+            }
+        }
+    }
+
+    /// The nearest points of two segments.
+    private func closest(_ p1: V3, _ q1: V3, _ p2: V3, _ q2: V3) -> (V3, V3) {
+        let d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2
+        let a = simd_dot(d1, d1), e = simd_dot(d2, d2), f = simd_dot(d2, r)
+        let c = simd_dot(d1, r), b = simd_dot(d1, d2)
+        let den = a * e - b * b
+        var s = den > 1e-6 ? clampf((b * f - c * e) / den, 0, 1) : 0
+        var t = (b * s + f) / e
+        if t < 0 { t = 0; s = clampf(-c / a, 0, 1) } else if t > 1 { t = 1; s = clampf((b - c) / a, 0, 1) }
+        return (p1 + d1 * s, p2 + d2 * t)
     }
 
     /// The sand gives where it is dug into, and what was lying loose on it goes up into the water.
@@ -177,7 +234,7 @@ final class ReefScene {
         place.look(time)
         buf.clear()
         place.draw(buf, t: time, cast: { cam in
-            if showFish { fish.draw(buf, cam, time: time) }
+            for f in swimmers { f.draw(buf, cam, time: time) }
             if showCrab { crab.draw(buf, cam, time: time) }
         }, silt: drawSilt)
         resolve()

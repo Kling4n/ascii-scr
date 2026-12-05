@@ -3,7 +3,7 @@
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
 //               [--outlined] [--still]       the crab's legs outlined and filled, not strokes; the crab without its restless fits
-//               [--scene reef|aquarium]      which scene ([--surface]: the aquarium with its water surface); [--crab-only] the crab close up on bare sand
+//               [--scene reef|aquarium]      which scene; [--crab-only] the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
@@ -22,7 +22,6 @@ var lowest: Float = 0
 var debug = false
 var showFish = true, showCrab = true
 var kind = SceneKind.reef
-var surface = false
 var outline = false, fidget = true
 var video: (start: Double, length: Double, fps: Double)?
 var cuesPath: String?
@@ -46,7 +45,6 @@ while !args.isEmpty {
     case "--no-fish": showFish = false
     case "--no-crab": showCrab = false
     case "--crab-only": kind = .stage
-    case "--surface": surface = true
     case "--scene": kind = SceneKind(rawValue: value()) ?? .reef
     case "--strokes": outline = false
     case "--outlined": outline = true
@@ -76,7 +74,6 @@ let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: rend
 scene.crab.outlinedLegs = outline
 scene.crab.lively = fidget
 scene.showHUD = hud
-(scene.place as? Aquarium)?.showSurface = surface
 scene.lowest = lowest
 if kind != .stage { scene.showFish = showFish }
 scene.showCrab = showCrab

@@ -8,7 +8,7 @@ final class Reef: Habitat {
     private(set) var ground: CrabGround
     var bounds: SwimBounds
     private(set) var cam = Camera()
-    var fish: Fish?
+    var school: [Fish] = []
     var crab: Crab?
     let crabStart: V3
     let fishStart: V3
@@ -105,7 +105,7 @@ final class Reef: Habitat {
 
     func step(dt h: Float, t time: Float, rng: inout RNG) {
         var movers: [Mover] = []
-        if let f = fish { movers.append(f) }
+        movers += school as [Mover]
         if let c = crab { movers.append(c) }
         anemone.step(dt: h, t: time, movers: movers)
         seabed.relax(h)
@@ -172,9 +172,9 @@ final class Reef: Habitat {
     @inline(__always) private func swayed(_ p: V3, _ c: Coral, _ time: Float) -> V3 {
         let up = p.y - c.foot
         let q = p + V3(0.05 * up * sin(time * 0.6 + c.ph + up * 2), 0, 0)
-        guard let fish = fish else { return q }
-        let near = exp(-simd_length_squared(p - fish.pos) / 0.2)
-        return q + fish.vel * (near * 0.5 * up)
+        var drag = V3.zero
+        for fish in school { drag += fish.vel * exp(-simd_length_squared(p - fish.pos) / 0.2) }
+        return q + drag * (0.5 * up)
     }
 
     private func drawCorals(_ buf: CellBuffer, _ time: Float) {

@@ -8,10 +8,8 @@ final class Aquarium: Habitat {
     private(set) var ground: CrabGround
     var bounds: SwimBounds
     private(set) var cam = Camera()
-    var fish: Fish?
+    var school: [Fish] = []
     var crab: Crab?
-    /// the underside of the water's surface along the top of the picture; without it the water goes on upwards
-    var showSurface = false
     let crabStart: V3
     let fishStart: V3
     let fishSize: Float = 0.52
@@ -45,11 +43,8 @@ final class Aquarium: Habitat {
     private let clam: Clam
     private struct Bubble { var p: V3; var v: Float; var ph: Float; var r: Float }
     private struct Speck { var p: V3; var ph: Float }
-    /// a ring spreading on the surface where a bubble came up
-    private struct Ring { var x: Float; var z: Float; var age: Float; var size: Float }
     private var bubbles: [Bubble] = []
     private var specks: [Speck] = []
-    private var rings: [Ring] = []
     private let airStone: V3
     private var owed: Float = 0
     /// where on the floor the lamp is aimed
@@ -188,7 +183,7 @@ final class Aquarium: Habitat {
 
     func step(dt: Float, t: Float, rng: inout RNG) {
         var movers: [Mover] = []
-        if let f = fish { movers.append(f) }
+        movers += school as [Mover]
         if let c = crab { movers.append(c) }
         weed.step(dt: dt, t: t, movers: movers)
         seabed.relax(dt)
@@ -220,15 +215,12 @@ final class Aquarium: Habitat {
             b.p.z += 0.03 * cos(t * 3.3 + b.ph * 2) * dt
             b.r *= 1 + 0.05 * dt
             if b.p.y >= top - b.r {
-                if b.r > 0.008 && rings.count < 24 { rings.append(Ring(x: b.p.x, z: b.p.z, age: 0, size: b.r)) }
                 bubbles.remove(at: k)
                 continue
             }
             bubbles[k] = b
             k += 1
         }
-        for i in rings.indices { rings[i].age += dt }
-        rings.removeAll { $0.age > 2.2 }
         for i in specks.indices {
             var p = specks[i].p
             p.x += (0.012 + 0.01 * sin(t * 0.21 + specks[i].ph)) * dt
@@ -293,12 +285,11 @@ final class Aquarium: Habitat {
         }
     }
 
-    /// The floor column by column from the front glass to the back one, then the back glass above it, then the underside of the water's surface.
+    /// The floor column by column from the front glass to the back one, then the back glass above it.
     private func drawTank(_ buf: CellBuffer) {
         let cols = grid.cols, rows = grid.rows
         let k = 1 / (cam.focal * cam.aspect)
         let dB = cam.pos.z - zB, dF = cam.pos.z - zF
-        let lid = (top - cam.pos.y) * cam.focal
         for c in 0..<cols {
             let dx = (Float(c) + 0.5 - cam.cx) * k
             let dEnd = dB
@@ -323,20 +314,12 @@ final class Aquarium: Habitat {
                 if d >= dEnd { break }
                 d = min(d + 0.012, dEnd)
             }
-            let ceiling = showSurface ? min(max(Int((cam.cy - lid / dEnd - 0.5).rounded(.up)), 0), low) : 0
             let wx = cam.pos.x + dx * dEnd
-            for r in ceiling..<low {
+            for r in 0..<low {
                 let i = r * cols + c
                 buf.depth[i] = dEnd
                 buf.mat[i] = Mat.wall
                 buf.par[i] = V3(wx, cam.pos.y + (cam.cy - Float(r) - 0.5) * dEnd / cam.focal, cam.pos.z - dEnd)
-            }
-            for r in 0..<ceiling {
-                let i = r * cols + c
-                let d = max(lid / (cam.cy - Float(r) - 0.5), dF)
-                buf.depth[i] = d
-                buf.mat[i] = Mat.surface
-                buf.par[i] = V3(cam.pos.x + dx * d, top, cam.pos.z - d)
             }
         }
     }
@@ -422,18 +405,6 @@ final class Aquarium: Habitat {
             (buf.glyph[i], buf.color[i]) = Clam.cell(buf, c, r, t: t)
             return true
 
-        case Mat.surface:
-            // crests of the ripples, seen from below
-            let w = vnoise(x * 5 + t * 0.5, p.z * 3 - t * 0.35) + 0.5 * vnoise(x * 11 - t * 0.7, p.z * 5 + t * 0.4)
-            if w > 1.1 && hash01(c, r + Int(t * 2)) < 0.45 {
-                buf.glyph[i] = ch("~")
-                buf.color[i] = rgb(170, 232, 255) * min(0.45 + (w - 1.1) * 2.5, 1)
-            } else {
-                buf.glyph[i] = 0
-                buf.color[i] = .zero
-            }
-            return false
-
         default:
             buf.glyph[i] = 0
             buf.color[i] = .zero
@@ -441,7 +412,7 @@ final class Aquarium: Habitat {
         }
     }
 
-    /// The light on the glass, the sand and the surface, and behind whoever lives here.
+    /// The light on the glass and the sand, and behind whoever lives here.
     func finish(_ buf: CellBuffer, backdrop: inout [V3], t: Float) {
         let cols = grid.cols, rows = grid.rows
         let deepBlue = V3(0.0, 0.035, 0.17), highBlue = V3(0.02, 0.2, 0.52)
@@ -464,21 +435,13 @@ final class Aquarium: Habitat {
                     light = (V3(0.03, 0.055, 0.1) + V3(0.07, 0.12, 0.13) * l) * (shade(x, p.z) * nook(x, p.z) * lamp(x, p.z))
                     // far back the sand goes off into the blue: no line where the tank ends
                     light = lerp(light, deepBlue * 0.75, smooth(zB + 1.0, zB, p.z))
-                case Mat.surface:
-                    let w = vnoise(x * 2.2 + t * 0.3, p.z * 1.6 - t * 0.2)
-                    light = V3(0.03, 0.2, 0.48) * (0.6 + 0.6 * w)
-                    for ring in rings {
-                        let dx = x - ring.x, dz = p.z - ring.z
-                        let off = (dx * dx + dz * dz).squareRoot() - (0.03 + 0.16 * ring.age)
-                        light += V3(0.1, 0.3, 0.36) * (exp(-off * off / 0.0012) * (1 - ring.age / 2.2) * min(ring.size * 60, 1.5))
-                    }
                 default:
                     break
                 }
                 backdrop[i] = light
                 // what stands in the tank: lit by the lamp where it stands, and paler and bluer the further back it is
                 let m = buf.mat[i]
-                if m != Mat.wall && m != Mat.sand && m != Mat.surface && m != Mat.empty && buf.glyph[i] != 0 {
+                if m != Mat.wall && m != Mat.sand && m != Mat.empty && buf.glyph[i] != 0 {
                     let d = buf.depth[i]
                     let wx = cam.pos.x + (Float(c) + 0.5 - cam.cx) * d / (cam.focal * cam.aspect), wz = cam.pos.z - d
                     let cast = m == Mat.shell || m == Mat.limb || m == Mat.body || m == Mat.direct

@@ -75,11 +75,15 @@ final class Fish {
     static let rimTint = rgb(208, 224, 255)
     static let eyeTint = rgb(255, 236, 170)
     static let ramp: [UInt8] = Array("-=+#@&%8BQ$".utf8)
-    static let oid: UInt16 = 1
     /// body length in world units
-    let size: Float
+    var size: Float
+    /// tells this fish from another one in front of it
+    let oid: UInt16
 
-    init(size: Float = 1.2) { self.size = size }
+    init(size: Float = 1.2, oid: UInt16 = 1) {
+        self.size = size
+        self.oid = oid
+    }
 
     // half height of the body along its length (0 = nose, 1 = root of the tail)
     private static let profS: [Float] = [0, 0.02, 0.06, 0.12, 0.20, 0.30, 0.42, 0.55, 0.68, 0.80, 0.90, 1.0]
@@ -505,8 +509,8 @@ final class Fish {
                 let jb = (j + 1) % NT
                 let a = V[i * NT + j], b = V[(i + 1) * NT + j]
                 let c = V[i * NT + jb], d = V[(i + 1) * NT + jb]
-                buf.tri(a, b, c, mat: Mat.body, oid: Fish.oid)
-                buf.tri(c, b, d, mat: Mat.body, oid: Fish.oid)
+                buf.tri(a, b, c, mat: Mat.body, oid: oid)
+                buf.tri(c, b, d, mat: Mat.body, oid: oid)
             }
         }
 

@@ -315,7 +315,6 @@ public final class AsciiReefView: ScreenSaverView {
         scene.showFish = showFish
         scene.showCrab = showCrab
         scene.crab.outlinedLegs = outline
-        (scene.place as? Aquarium)?.showSurface = Settings.tankSurface
         scene.advance(Float(dt))
         scene.render()
 

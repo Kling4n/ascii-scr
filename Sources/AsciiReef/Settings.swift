@@ -33,7 +33,6 @@ enum Settings {
         /// who lives in the aquarium; `fish` and `crab` are for the reef
         var tankFish = false
         var tankCrab = true
-        var tankSurface = false
 
         /// Whatever `source` has a value for replaces what is here.
         mutating func take(_ source: (String) -> Any?) {
@@ -47,7 +46,6 @@ enum Settings {
             if let v = source("scene") as? String { scene = v }
             if let v = source("tankFish") as? Bool { tankFish = v }
             if let v = source("tankCrab") as? Bool { tankCrab = v }
-            if let v = source("tankSurface") as? Bool { tankSurface = v }
         }
     }
 
@@ -117,7 +115,7 @@ enum Settings {
         let saved: [String: Any] = [
             "music": values.music, "volume": values.volume, "hud": values.hud, "lowest": values.lowest,
             "fish": values.fish, "crab": values.crab, "outline": values.outline,
-            "scene": values.scene, "tankFish": values.tankFish, "tankCrab": values.tankCrab, "tankSurface": values.tankSurface,
+            "scene": values.scene, "tankFish": values.tankFish, "tankCrab": values.tankCrab,
         ]
         if let data = try? PropertyListSerialization.data(fromPropertyList: saved, format: .xml, options: 0) {
             try? FileManager.default.createDirectory(
@@ -178,12 +176,6 @@ enum Settings {
         get { current().tankCrab }
         set { var v = current(); v.tankCrab = newValue; save(v) }
     }
-
-    /// The water's surface along the top of the aquarium.
-    static var tankSurface: Bool {
-        get { current().tankSurface }
-        set { var v = current(); v.tankSurface = newValue; save(v) }
-    }
 }
 
 /// The options sheet: built by hand, there is no nib in the bundle.
@@ -199,7 +191,6 @@ final class SettingsSheet: NSObject {
     private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
     private let tankCrabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
     private let tankFishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
-    private let surfaceBox = NSButton(checkboxWithTitle: "Water surface", target: nil, action: nil)
     private let legsMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let lowestSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
@@ -222,7 +213,7 @@ final class SettingsSheet: NSObject {
         done.keyEquivalent = "\r"
         done.bezelStyle = .rounded
 
-        for box in [musicBox, hudBox, fishBox, crabBox, tankCrabBox, tankFishBox, surfaceBox] {
+        for box in [musicBox, hudBox, fishBox, crabBox, tankCrabBox, tankFishBox] {
             box.target = self
             box.action = #selector(changed)
         }
@@ -290,7 +281,7 @@ final class SettingsSheet: NSObject {
             return box
         }
         let reefBox = group("Reef", [fishBox, lowestRow, marksRow, crabBox])
-        let tankBox = group("Aquarium", [tankCrabBox, tankFishBox, surfaceBox])
+        let tankBox = group("Aquarium", [tankCrabBox, tankFishBox])
         (reefBox.contentView?.subviews.first as? NSStackView)?.setCustomSpacing(2, after: lowestRow)
 
         let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, sceneRow, reefBox, tankBox, legsRow, doneRow])
@@ -333,7 +324,6 @@ final class SettingsSheet: NSObject {
         crabBox.state = Settings.crab ? .on : .off
         tankFishBox.state = Settings.tankFish ? .on : .off
         tankCrabBox.state = Settings.tankCrab ? .on : .off
-        surfaceBox.state = Settings.tankSurface ? .on : .off
         legsMenu.selectItem(at: Settings.outline ? 0 : 1)
         enable()
     }
@@ -354,7 +344,6 @@ final class SettingsSheet: NSObject {
         Settings.crab = crabBox.state == .on
         Settings.tankFish = tankFishBox.state == .on
         Settings.tankCrab = tankCrabBox.state == .on
-        Settings.tankSurface = surfaceBox.state == .on
         Settings.outline = legsMenu.indexOfSelectedItem == 0
         enable()
         onChange?()

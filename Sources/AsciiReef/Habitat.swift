@@ -24,7 +24,7 @@ protocol Habitat: AnyObject {
     var bounds: SwimBounds { get set }
     var cam: Camera { get }
     /// who is in the water now
-    var fish: Fish? { get set }
+    var school: [Fish] { get set }
     var crab: Crab? { get set }
     var crabStart: V3 { get }
     var fishStart: V3 { get }

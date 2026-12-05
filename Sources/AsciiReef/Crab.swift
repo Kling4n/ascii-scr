@@ -40,7 +40,9 @@ struct CrabGround {
 /// A Sally Lightfoot crab: a flat shell on eight stepping legs and two claws it feeds with.
 /// Local coordinates are (forward, up, side) in shell widths.
 final class Crab: Mover {
-    static let W: Float = 0.28
+    /// shell width in world units
+    static let baseW: Float = 0.28
+    private(set) var W = Crab.baseW
     static let shellOid: UInt16 = 2
     static let eyeOid: UInt16 = 3
     static let limbOid: UInt16 = 10
@@ -222,7 +224,7 @@ final class Crab: Mover {
     private var clock: Float = 0
 
     init(at start: V3, ground g: CrabGround) {
-        pos = V3(start.x, g.height(start.x, start.z) + Crab.stance * Crab.W, start.z)
+        pos = V3(start.x, g.height(start.x, start.z) + Crab.stance * W, start.z)
         bodyY = pos.y
         target = pos
         let fan: [Float] = [0.75, 0.25, -0.3, -0.8]
@@ -248,15 +250,30 @@ final class Crab: Mover {
         for i in legs.indices { legs[i].foot = home(legs[i], g) }
     }
 
+    /// Grown or shrunk where it stands: the feet go down on the sand where the new legs reach, the shell at its height over them.
+    func resize(_ w: Float, ground g: CrabGround) {
+        guard w != W else { return }
+        W = w
+        for i in legs.indices {
+            legs[i].foot = home(legs[i], g)
+            legs[i].from = legs[i].foot
+            legs[i].swing = 1
+        }
+        var floor: Float = 0
+        for l in legs { floor += g.height(l.foot.x, l.foot.z) }
+        bodyY = floor / Float(legs.count) + Crab.stance * W * (1 + 0.22 * rear + perkNow) * (1 - 0.3 * flat)
+        pos.y = bodyY
+    }
+
     @inline(__always) private func world(_ l: V3) -> V3 {
-        pos + (F * l.x + U * l.y + S * l.z) * Crab.W
+        pos + (F * l.x + U * l.y + S * l.z) * W
     }
 
     private func home(_ l: Leg, _ g: CrabGround) -> V3 {
         let f = V3(cos(yaw), 0, sin(yaw)), s = V3(-sin(yaw), 0, cos(yaw))
         // settled down, the feet stand further out from the hips
         let rest = l.hip + (l.rest - l.hip) * (1 + 0.3 * flat)
-        var p = pos + (f * rest.x + s * rest.z) * Crab.W + vel * (swingTime * l.slow) + l.nudge
+        var p = pos + (f * rest.x + s * rest.z) * W + vel * (swingTime * l.slow) + l.nudge
         p.y = g.height(p.x, p.z)
         return p
     }
@@ -555,7 +572,7 @@ final class Crab: Mover {
         var floor: Float = 0
         for l in legs { floor += g.height(l.foot.x, l.foot.z) }
         let wantY = floor / Float(legs.count)
-            + Crab.stance * Crab.W * (1 + 0.22 * rear + perkNow) * (1 - 0.3 * flat)
+            + Crab.stance * W * (1 + 0.22 * rear + perkNow) * (1 - 0.3 * flat)
         bodyY += (wantY - bodyY) * min(1, dt * 6)
 
         // the shell goes with what the claws are doing, and is thrown back when the legs start or stop
@@ -568,11 +585,11 @@ final class Crab: Mover {
             lean += V3(0.13 * (vnoise(t * 0.5, 2.7) - 0.5), 0.04 * (vnoise(t * 0.7, 4.4) - 0.5),
                        0.13 * (vnoise(t * 0.45, 6.1) - 0.5)) * fit
         }
-        let push = (vel - before) / Crab.W
+        let push = (vel - before) / W
         tilt.v += V3(simd_dot(push, F), 0, -simd_dot(push, S)) * 0.5
         tilt.pull(lean, stiff: 40, damp: 0.45, dt)
         tilt.x = simd_clamp(tilt.x, V3(repeating: -0.3), V3(repeating: 0.3))
-        pos.y = bodyY + tilt.x.y * Crab.W
+        pos.y = bodyY + tilt.x.y * W
 
         let e: Float = 0.12
         let n = norm(V3(g.height(pos.x - e, pos.z) - g.height(pos.x + e, pos.z), 2 * e,
@@ -686,7 +703,7 @@ final class Crab: Mover {
             let lead = going * l.side
             // a foot goes no further from its hip than the leg is long
             let hip = world(l.hip)
-            let most = (Crab.upperLeg + Crab.lowerLeg) * l.length * Crab.W
+            let most = (Crab.upperLeg + Crab.lowerLeg) * l.length * W
             var h = home(l, g)
             let out = V3(h.x - hip.x, 0, h.z - hip.z), far = simd_length(out)
             let room = max(0.81 * most * most - (hip.y - h.y) * (hip.y - h.y), 0.0004).squareRoot()
@@ -759,11 +776,11 @@ final class Crab: Mover {
 
             func sand() -> Float {
                 let at = world(V3(c.spot.x, 0, c.spot.z * c.side))
-                return max((g.height(at.x, at.z) - pos.y) / Crab.W + 0.27, -0.2)
+                return max((g.height(at.x, at.z) - pos.y) / W + 0.27, -0.2)
             }
             func tip() -> V3 {
                 let dir = norm(F * c.aim.x + U * c.aim.y + S * c.aim.z, F)
-                var p = world(c.hand.x) + dir * (0.36 * Crab.W)
+                var p = world(c.hand.x) + dir * (0.36 * W)
                 p.y = g.height(p.x, p.z)
                 return p
             }
@@ -890,7 +907,6 @@ final class Crab: Mover {
     }
 
     private func joints(_ l: Leg) -> (hip: V3, knee: V3, shin: V3, foot: V3) {
-        let W = Crab.W
         let hip = world(l.hip)
         let upper = Crab.upperLeg * l.length * W, lower = Crab.lowerLeg * l.length * W
         // over an edge the foot hangs where the leg ends
@@ -901,7 +917,6 @@ final class Crab: Mover {
     }
 
     private func joints(_ c: Claw) -> (shoulder: V3, elbow: V3, wrist: V3, hand: V3, dir: V3) {
-        let W = Crab.W
         let sh = world(Crab.shoulder * V3(1, 1, c.side))
         let hand = world(c.hand.x)
         let dir = norm(F * c.aim.x + U * c.aim.y + S * c.aim.z, F)
@@ -912,7 +927,6 @@ final class Crab: Mover {
 
     /// The legs and claws as rods, for whatever has to make room for them.
     private func layBones() {
-        let W = Crab.W
         bones.removeAll(keepingCapacity: true)
         for l in legs {
             let j = joints(l)
@@ -929,10 +943,10 @@ final class Crab: Mover {
 
     func pushOut(_ p: V3, margin: Float) -> V3? {
         let d = p - pos
-        let far = 1.7 * Crab.W + margin
+        let far = 1.7 * W + margin
         if simd_length_squared(d) > far * far { return nil }
         let lx = simd_dot(d, F), ly = simd_dot(d, U), lz = simd_dot(d, S)
-        let a = 0.45 * Crab.W + margin, b = 0.32 * Crab.W + margin, c = 0.52 * Crab.W + margin
+        let a = 0.45 * W + margin, b = 0.32 * W + margin, c = 0.52 * W + margin
         let q = (lx * lx) / (a * a) + (ly * ly) / (b * b) + (lz * lz) / (c * c)
         if q < 1 && q > 1e-6 {
             let k = 1 / q.squareRoot()
@@ -1020,7 +1034,6 @@ final class Crab: Mover {
     }
 
     func draw(_ buf: CellBuffer, _ cam: Camera, time: Float) {
-        let W = Crab.W
 
         // the shell: flat, squarish, higher above than below
         let NA = 10, NT = 20
@@ -1118,7 +1131,6 @@ final class Crab: Mover {
     /// A leg as it is drawn: the thigh arched, the knee rounded, the shin bowed outwards and the
     /// last joint hooked down, each part thicker in its middle than at its joints.
     private func legCurve(_ hip: V3, _ knee: V3, _ foot: V3, _ l: Leg) -> ([V3], [Float], [Float]) {
-        let W = Crab.W
         let out = norm(V3(foot.x - hip.x, 0, foot.z - hip.z), S * l.side)
         let ctl = [
             hip,

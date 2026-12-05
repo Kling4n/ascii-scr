@@ -33,7 +33,7 @@ else
 NOTARY_AUTH := --keychain-profile "$(NOTARY_PROFILE)"
 endif
 
-.PHONY: all saver install uninstall run reef aquarium check crab music thumbnail frame promo zip notarize dmg clean
+.PHONY: all saver install uninstall run reef aquarium check crab stage music thumbnail frame promo zip notarize dmg clean
 
 all: saver
 
@@ -96,6 +96,14 @@ build/reef-crab: $(CORE) Tools/crab/main.swift
 
 crab: build/reef-crab
 	build/reef-crab
+
+# a scene in a window with its options in a column beside it, changed while it runs
+build/reef-stage: $(CORE) Sources/AsciiReef/Settings.swift Tools/stage/main.swift
+	@mkdir -p build
+	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefStage $(CORE) Sources/AsciiReef/Settings.swift Tools/stage/main.swift -o $@
+
+stage: build/reef-stage
+	build/reef-stage
 
 frame: build/reef-render
 	build/reef-render --size 1512x982 --scale 2 --times 14.5 --out build/frame.png
