@@ -75,7 +75,7 @@ final class ReefScene {
 
         let grid = Grid(cols: self.cols, rows: self.rows, cellAspect: cellAspect)
         switch kind {
-        case .aquarium: place = Aquarium(grid: grid, seed: seed, rng: &rng)
+        case .aquarium, .aquarium2: place = Aquarium(grid: grid, seed: seed, rng: &rng, plain: kind == .aquarium2)
         case .reef, .stage: place = Reef(grid: grid, seed: seed, rng: &rng, bare: kind == .stage)
         }
         // its own dice, so the fish swims the way it did before there was a crab

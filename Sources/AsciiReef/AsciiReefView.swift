@@ -35,7 +35,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var choice = SceneChoice.random
     private var kind = SceneKind.reef
     /// the scene a random choice came to, for as long as this run of the saver lasts
-    private var drawn = Bool.random() ? SceneKind.reef : .aquarium
+    private var drawn = AsciiReefView.anyScene()
     private var sheet: SettingsSheet?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
@@ -101,7 +101,7 @@ public final class AsciiReefView: ScreenSaverView {
         dismissedAt = nil
         dormant = false
         log.info("start \(Int(self.bounds.width))x\(Int(self.bounds.height))")
-        drawn = Bool.random() ? .reef : .aquarium
+        drawn = AsciiReefView.anyScene()
         readOptions()
         // Decided over the first seconds: the view has to get its real size
         // first, and the system takes a moment to bring the saver forward.
@@ -137,6 +137,8 @@ public final class AsciiReefView: ScreenSaverView {
         return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow"
     }
 
+    private static func anyScene() -> SceneKind { [.reef, .aquarium, .aquarium2].randomElement() ?? .reef }
+
     private func readOptions() {
         showHUD = Settings.hud
         lowest = Settings.lowest
@@ -146,11 +148,12 @@ public final class AsciiReefView: ScreenSaverView {
         switch choice {
         case .reef: kind = .reef
         case .aquarium: kind = .aquarium
+        case .aquarium2: kind = .aquarium2
         case .random: kind = drawn
         }
-        showFish = kind == .aquarium ? Settings.tankFish : Settings.fish
-        showCrab = kind == .aquarium ? Settings.tankCrab : Settings.crab
-        outline = kind == .aquarium ? Settings.tankOutline : Settings.outline
+        showFish = kind.isTank ? Settings.tankFish : Settings.fish
+        showCrab = kind.isTank ? Settings.tankCrab : Settings.crab
+        outline = kind.isTank ? Settings.tankOutline : Settings.outline
     }
 
     private func startMusicIfWanted() {

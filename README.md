@@ -67,7 +67,7 @@ make install
 ```
 
 `make run` opens the saver in a window if you want a look before installing;
-`make reef` and `make aquarium` open one scene by name.
+`make reef`, `make aquarium` and `make aquarium2` open one scene by name.
 
 It needs macOS 13 or later and runs on Apple silicon and Intel.
 
@@ -105,9 +105,10 @@ The **Options…** button in System Settings has these controls:
 - **Volume.**
 - **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
   readout in the top left corner.
-- **Scene.** **Reef**, **Aquarium**, or **Random**: one of the two, picked each
-  time the screen saver starts and for each display on its own. The default is
-  Random.
+- **Scene.** **Reef**, **Aquarium**, **Aquarium v2** (the same tank in
+  characters alone on dark water, as the reef is drawn), or **Random**: one of
+  the three, picked each time the screen saver starts and for each display on
+  its own. The default is Random.
 - **Reef: Fish** and **Crab.** Who lives on the reef. Both are on by default;
   turn either off and the other has the anemone to itself.
 - **Reef: Fish's lowest level.** How far down the fish swims. At 0.0 it goes

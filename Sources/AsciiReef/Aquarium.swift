@@ -15,7 +15,9 @@ final class Aquarium: Habitat {
     let fishSize: Float = 0.52
     /// clear water: only the far end of the tank is a little dimmer
     var hazeFrom: Float { eyeAway + 1.4 }
-    let water = (top: V3(0.0, 0.012, 0.045), deep: V3(0.0, 0.006, 0.024))
+    let water: (top: V3, deep: V3)
+    /// everything is said in characters on dark water, as on the reef: no light behind them
+    private let plain: Bool
 
     static let stoneRamp: [UInt8] = Array(".:;=+*#".utf8)
 
@@ -52,8 +54,10 @@ final class Aquarium: Habitat {
     private var marks: [(c: Int, r: Int, z: Float, g: UInt8, color: V3)] = []
     private var gust: Float = 0
 
-    init(grid: Grid, seed: UInt64, rng: inout RNG) {
+    init(grid: Grid, seed: UInt64, rng: inout RNG, plain: Bool = false) {
         self.grid = grid
+        self.plain = plain
+        water = plain ? (V3(0.006, 0.016, 0.044), V3(0.002, 0.005, 0.014)) : (V3(0.0, 0.012, 0.045), V3(0.0, 0.006, 0.024))
         // the front glass fills the picture: a wide screen gets a long tank, a tall one a deep column of water
         let aspect = grid.aspect
         visH = aspect >= 1.2 ? 1.15 : 1.5 / aspect
@@ -361,12 +365,20 @@ final class Aquarium: Habitat {
         let p = buf.par[i]
         let x = p.x
         switch buf.mat[i] {
+        case Mat.wall where plain:
+            (buf.glyph[i], buf.color[i]) = shafts(c, r, p, t)
+            return false
+
         case Mat.sand:
             // coral sand: grains close together by the glass and thinning out to the back, lit by the net of light
             let lit = shade(x, p.z) * nook(x, p.z) * lamp(x, p.z)
             let light = caustic(x, p.z, t) * lit
             let grain = hash01(c, r)
             let near = smooth(zB, zF, p.z)
+            if plain {
+                (buf.glyph[i], buf.color[i]) = plainSand(light: light, lit: lit, grain: grain, near: near, at: p, depth: buf.depth[i])
+                return false
+            }
             if grain > 0.2 + 0.2 * near + 0.2 * light {
                 buf.glyph[i] = 0
                 buf.color[i] = .zero
@@ -412,6 +424,33 @@ final class Aquarium: Habitat {
         }
     }
 
+    /// The sand with nothing behind its characters: the net of light is drawn in them, close-set and
+    /// bright along its threads, a thin scatter of dim grains between.
+    private func plainSand(light: Float, lit: Float, grain: Float, near: Float, at p: V3, depth: Float) -> (UInt8, V3) {
+        let fade = (0.6 + 0.4 * fog(depth)) * smooth(zB - 0.1, zB + 0.9, p.z)
+        let tone = 0.55 + 0.45 * vnoise(p.x * 2.3 + 11, p.z * 2.3)
+        let thread = smooth(0.18, 0.6, light)
+        if grain > 0.2 + 0.14 * near + 0.62 * thread { return (0, .zero) }
+        let b = (0.3 + 0.85 * light) * tone * lit * fade
+        if b < 0.07 { return (0, .zero) }
+        let g: UInt8
+        if thread > 0.5 { g = grain < 0.5 * thread ? ch(":") : ch(".") }
+        else { g = grain < 0.05 ? ch(":") : (grain < 0.11 ? ch(",") : ch(".")) }
+        return (g, lerp(rgb(196, 184, 170), rgb(190, 236, 255), min(light * 1.3, 1)) * min(b, 1))
+    }
+
+    /// The water behind everything, in characters: the lamp's light comes down through it in slanted lanes of dashes.
+    private func shafts(_ c: Int, _ r: Int, _ p: V3, _ t: Float) -> (UInt8, V3) {
+        let lane = c + r
+        guard lane % 3 == 0 else { return (0, .zero) }
+        let up = clamp01((p.y - y0) / (top - y0))
+        let off = (p.x - lampAt.x) / (1.25 * wide)
+        let band = vnoise(Float(lane) * 0.05 + t * 0.02, 5.1)
+        let inten = max(0, band - 0.45) / 0.55 * up * (0.45 + 0.55 * exp(-off * off))
+        guard inten > 0.04, hash01(lane, (r - Int(t * 1.1)) >> 2) < 0.5 else { return (0, .zero) }
+        return (ch("/"), V3(0.16, 0.36, 0.78) * (0.2 + 0.8 * inten))
+    }
+
     /// The light on the glass and the sand, and behind whoever lives here.
     func finish(_ buf: CellBuffer, backdrop: inout [V3], t: Float) {
         let cols = grid.cols, rows = grid.rows
@@ -438,7 +477,7 @@ final class Aquarium: Habitat {
                 default:
                     break
                 }
-                backdrop[i] = light
+                if !plain { backdrop[i] = light }
                 // what stands in the tank: lit by the lamp where it stands, and paler and bluer the further back it is
                 let m = buf.mat[i]
                 if m != Mat.wall && m != Mat.sand && m != Mat.empty && buf.glyph[i] != 0 {

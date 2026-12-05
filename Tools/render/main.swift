@@ -3,7 +3,7 @@
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
 //               [--outlined] [--still]       the crab's legs outlined and filled, not strokes; the crab without its restless fits
-//               [--scene reef|aquarium]      which scene; [--crab-only] the crab close up on bare sand
+//               [--scene reef|aquarium|aquarium2]     which scene; [--crab-only] the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit

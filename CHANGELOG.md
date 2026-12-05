@@ -14,13 +14,17 @@
   the fish comes close, lets out a few bubbles and opens again slowly.
 - The fish can share the tank, at about half its size on the reef. It swims
   the length of it, rests by the grass, looks at the crab and at you.
-- New options: "Scene" chooses Reef, Aquarium or Random (the default: one of
-  the two each time the screen saver starts, for each display on its own).
+- Aquarium v2 is the same tank drawn the way the reef is: characters on dark
+  water and nothing behind them. The water is lanes of dashes where the
+  lamp's light comes down, the net of light on the sand is made of grains.
+- New options: "Scene" chooses Reef, Aquarium, Aquarium v2 or Random (the
+  default: one of the three each time the screen saver starts, for each
+  display on its own).
   Who lives where is set per scene: "Fish" and "Crab" for the reef as before,
-  "Crab" and "Fish" for the aquarium (the fish is off there by default).
+  "Crab" and "Fish" for the aquarium, v2 too (the fish is off there by default).
 - The eye sways a little in front of the tank, and what is behind the glass
   slides the way things do behind a window.
-- `make reef` and `make aquarium` open a scene by name in a window;
+- `make reef`, `make aquarium` and `make aquarium2` open a scene by name in a window;
   `reef-render` has `--scene`, `reef-host` has `--scene`, and `reefctl set`
   takes `scene=`, `tankfish=` and `tankcrab=`.
 

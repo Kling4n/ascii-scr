@@ -5,7 +5,7 @@
 //   reef-host ... --preview                      as the small preview in System Settings
 //   reef-host ... --mute                         a wide, low window: full grid, no music
 //   reef-host ... --options                      the Options sheet on its own, as System Settings shows it
-//   reef-host ... --scene reef|aquarium|random   that scene, whatever the options say
+//   reef-host ... --scene reef|aquarium|aquarium2|random   that scene, whatever the options say
 
 import AppKit
 import ScreenSaver

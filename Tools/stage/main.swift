@@ -156,8 +156,8 @@ final class Panel: NSObject {
         view = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 100))
         super.init()
 
-        sceneMenu.addItems(withTitles: ["Reef", "Aquarium"])
-        sceneMenu.selectItem(at: Settings.scene == .aquarium ? 1 : 0)
+        sceneMenu.addItems(withTitles: ["Reef", "Aquarium", "Aquarium v2"])
+        sceneMenu.selectItem(at: Settings.scene == .aquarium ? 1 : (Settings.scene == .aquarium2 ? 2 : 0))
         legsMenu.addItems(withTitles: ["Outlined", "Strokes"])
         countMenu.addItems(withTitles: (1...5).map(String.init))
         for c in [musicBox, hudBox, sceneMenu, fishBox, countMenu, crabBox, legsMenu] as [NSControl] {
@@ -239,13 +239,13 @@ final class Panel: NSObject {
         return b
     }
 
-    private var isTank: Bool { sceneMenu.indexOfSelectedItem == 1 }
+    private var isTank: Bool { sceneMenu.indexOfSelectedItem >= 1 }
 
     /// What the controls show, from the options of the scene picked.
     private func load() {
         let o = isTank ? tank : reef
-        stage.kind = isTank ? .aquarium : .reef
-        sceneBox.title = isTank ? "Aquarium" : "Reef"
+        stage.kind = [.reef, .aquarium, .aquarium2][max(sceneMenu.indexOfSelectedItem, 0)]
+        sceneBox.title = sceneMenu.titleOfSelectedItem ?? "Reef"
         fishBox.state = o.fish ? .on : .off
         crabBox.state = o.crab ? .on : .off
         countMenu.selectItem(at: o.fishCount - 1)
@@ -299,7 +299,7 @@ final class Panel: NSObject {
     }
 
     private func apply(to scene: ReefScene) {
-        let o = scene.kind == .aquarium ? tank : reef
+        let o = scene.kind.isTank ? tank : reef
         scene.showHUD = hud
         scene.lowest = o.lowest
         scene.showFish = o.fish
