@@ -98,26 +98,36 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has these controls:
+The **Options…** button in System Settings opens a window with a scene running
+in it and the options beside it. What you change shows in the scene at once and
+is saved as you change it. The window can be resized and zoomed.
 
-- **Play ambient music.** On by default. The small preview in System Settings
-  stays silent either way.
+- **Play ambient music.** On by default. It plays while the options are open,
+  so the volume can be set by ear; the small preview in System Settings stays
+  silent either way.
 - **Volume.**
 - **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
   readout in the top left corner.
-- **Scene.** **Reef**, **Aquarium** or **Random**: one of
-  the two, picked each time the screen saver starts and for each display on
-  its own. The default is Random.
-- **Reef: Fish** and **Crab.** Who lives on the reef. Both are on by default;
-  turn either off and the other has the anemone to itself.
-- **Reef: Fish's lowest level.** How far down the fish swims. At 0.0 it goes
-  all the way down, in among the arms of the anemone and low over the sand. At
-  1.0 it stays near the top of its range, about as in 1.0.3. The default is 0.0.
-- **Aquarium: Crab** and **Fish.** Who lives in the tank. The crab is on by
-  default, the fish is off: turn it on and a small clownfish shares the tank.
-- **Reef** and **Aquarium: Crab's legs.** How the crab's legs are drawn in that
-  scene: **Strokes**, as lines that run along them, or **Outlined**, with an
-  outline and a filling like its claws. The default is Strokes.
+- **Screen saver.** The scene the screen saver shows: **Reef**, **Aquarium** or
+  **Random**, one of the two picked each time the screen saver starts and for
+  each display on its own. The default is Random.
+- **Shown here.** The scene in the window, **Reef** or **Aquarium**. The
+  options under it belong to that scene: each scene keeps its own.
+- **Fish.** Whether the fish lives in the scene. On for the reef, off for the
+  aquarium by default: turn it on there and a small clownfish shares the tank.
+- **How many.** One to five fish. The default is one.
+- **Fish's lowest** (reef). How far down the fish swims. At 0.00 it goes all
+  the way down, in among the arms of the anemone and low over the sand. At
+  1.00 it stays near the top of its range, about as in 1.0.3. The default is 0.00.
+- **Fish size** and **Crab size.** Larger or smaller than the scene makes them,
+  from -95% to +200%.
+- **Size spread.** With more than one fish, how far they are from one size.
+- **Crab.** Whether the crab lives in the scene. On by default in both.
+- **Crab's legs.** How the crab's legs are drawn: **Strokes**, as lines that
+  run along them, or **Outlined**, with an outline and a filling like its
+  claws. The default is Strokes.
+- **Sizes to 0%** puts the sizes of the scene back; **Start over** begins the
+  scene again; **Zoom** fills the screen with the window or puts it back.
 
 ## How it works
 
@@ -160,6 +170,7 @@ get a different piece.
 | `make` | `build/AsciiReef.saver`, universal (arm64 and x86_64) |
 | `make install` | builds it, copies it to `~/Library/Screen Savers` and restarts the processes that host it |
 | `make run` | opens the saver in a window, with sound |
+| `make stage` | opens what **Options…** opens: a scene with its options beside it |
 | `make crab` | opens the crab alone, close up: `1` switches how its legs are drawn, `2` its restless fits |
 | `make check` | loads the bundle and draws 30 frames without showing anything |
 | `make frame` | renders one frame to `build/frame.png` |
@@ -186,7 +197,7 @@ get a different piece.
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |
-| `reefctl options` | the Options sheet in a window of its own |
+| `reefctl options` | what **Options…** opens, without System Settings |
 | `reefctl log [minutes]` | what the saver logged (it notes each start, stop and dismissal) |
 
 After a new copy is installed, the hosts and WallpaperAgent keep the old code

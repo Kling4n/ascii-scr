@@ -1,7 +1,4 @@
 import AppKit
-import CoreVideo
-import IOSurface
-import Metal
 import ScreenSaver
 import os
 
@@ -9,18 +6,7 @@ private let log = Logger(subsystem: "com.a0s.AsciiReef", category: "saver")
 
 @objc(AsciiReefView)
 public final class AsciiReefView: ScreenSaverView {
-    // The frame is drawn with Metal into an IOSurface and handed to a plain
-    // layer. A CAMetalLayer would be simpler, but it stays blank on some
-    // displays: macOS 26 can give the saver a window that belongs to no
-    // screen (seen with a DisplayLink monitor above the main one), and
-    // nothing a Metal layer presents in such a window ever shows, while
-    // ordinary layer contents do.
-    private var canvas: NSView?
-    private var device: MTLDevice?
-    private var surfaces: [IOSurface] = []
-    private var targets: [MTLTexture] = []
-    private var front = 0
-    private var renderer: ReefRenderer?
+    private var canvas: SurfaceCanvas?
     private var scene: ReefScene?
     private var lastFrame: CFTimeInterval = 0
     private var holdsMusic = false
@@ -28,15 +14,12 @@ public final class AsciiReefView: ScreenSaverView {
     private var musicDeadline: CFTimeInterval = 0
     private var stopped = false
     private var showHUD = true
-    private var lowest: Float = 0
-    private var showFish = true
-    private var showCrab = true
-    private var outline = false
+    private var options = Settings.options(for: .reef)
     private var choice = SceneChoice.random
     private var kind = SceneKind.reef
     /// the scene a random choice came to, for as long as this run of the saver lasts
     private var drawn = AsciiReefView.anyScene()
-    private var sheet: SettingsSheet?
+    private var stage: Stage?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
     private var dismissedAt: CFTimeInterval?
@@ -58,7 +41,7 @@ public final class AsciiReefView: ScreenSaverView {
     deinit {
         DistributedNotificationCenter.default().removeObserver(self)
         if holdsMusic { Music.shared.release() }
-        sheet?.closePanel()
+        stage?.close()
     }
 
     private func setUp() {
@@ -67,17 +50,10 @@ public final class AsciiReefView: ScreenSaverView {
         AsciiReefView.live.add(self)
         log.info("view \(Int(self.bounds.width))x\(Int(self.bounds.height)) in \(ProcessInfo.processInfo.processName, privacy: .public)[\(getpid())]")
 
-        guard let device = MTLCreateSystemDefaultDevice() else { return }
-        let cv = NSView(frame: bounds)
+        guard let cv = SurfaceCanvas(size: bounds.size) else { return }
         cv.autoresizingMask = [.width, .height]
-        cv.wantsLayer = true
-        cv.layer?.contentsGravity = .resize
-        cv.layer?.backgroundColor = NSColor.black.cgColor
-        cv.layer?.isOpaque = true
         addSubview(cv)
         canvas = cv
-        self.device = device
-        renderer = ReefRenderer(device: device, pixelFormat: .bgra8Unorm)
 
         // Since macOS 14 the host process is kept around after the saver is
         // dismissed and stopAnimation is not always called, so listen for
@@ -112,7 +88,7 @@ public final class AsciiReefView: ScreenSaverView {
     public override func stopAnimation() {
         super.stopAnimation()
         log.info("stop \(Int(self.bounds.width))x\(Int(self.bounds.height))")
-        sheet?.closePanel()
+        stage?.close()
         musicPending = false
         if holdsMusic {
             holdsMusic = false
@@ -141,7 +117,6 @@ public final class AsciiReefView: ScreenSaverView {
 
     private func readOptions() {
         showHUD = Settings.hud
-        lowest = Settings.lowest
         choice = Settings.scene
         // `make reef` and `make aquarium` ask for a scene by name
         if let asked = ProcessInfo.processInfo.environment["ASCII_REEF_SCENE"].flatMap(SceneChoice.init) { choice = asked }
@@ -150,9 +125,7 @@ public final class AsciiReefView: ScreenSaverView {
         case .aquarium: kind = .aquarium
         case .random: kind = drawn
         }
-        showFish = kind == .aquarium ? Settings.tankFish : Settings.fish
-        showCrab = kind == .aquarium ? Settings.tankCrab : Settings.crab
-        outline = kind == .aquarium ? Settings.tankOutline : Settings.outline
+        options = Settings.options(for: kind)
     }
 
     private func startMusicIfWanted() {
@@ -236,9 +209,7 @@ public final class AsciiReefView: ScreenSaverView {
             Music.shared.release()
         }
         scene = nil
-        surfaces = []
-        targets = []
-        canvas?.layer?.contents = nil
+        canvas?.clear()
         let all = AsciiReefView.live.allObjects
         log.notice("dormant; \(all.filter { !$0.dormant }.count) of \(all.count) views still drawing")
         leaveIfNothingToShow()
@@ -252,46 +223,8 @@ public final class AsciiReefView: ScreenSaverView {
         exit(0)
     }
 
-    /// Two surfaces the size of the view in pixels: one on screen, one to
-    /// draw the next frame into.
-    private func makeTargets(_ device: MTLDevice, width w: Int, height h: Int) -> Bool {
-        surfaces = []
-        targets = []
-        // Metal wants each row of a texture over an IOSurface to start on an
-        // aligned address; a window can be any width, so pad the rows
-        let align = max(device.minimumLinearTextureAlignment(for: .bgra8Unorm), 64)
-        let row = (w * 4 + align - 1) / align * align
-        for _ in 0..<2 {
-            guard let surface = IOSurface(properties: [
-                .width: w, .height: h, .bytesPerElement: 4, .bytesPerRow: row,
-                .pixelFormat: kCVPixelFormatType_32BGRA,
-            ]) else { return false }
-            let ref = unsafeBitCast(surface, to: IOSurfaceRef.self)
-            // the colours are chosen for sRGB, on whatever display
-            if let space = CGColorSpace(name: CGColorSpace.sRGB)?.copyPropertyList() {
-                IOSurfaceSetValue(ref, kIOSurfaceColorSpace, space)
-            }
-            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
-            d.usage = [.renderTarget, .shaderRead]
-            d.storageMode = .shared
-            guard let texture = device.makeTexture(descriptor: d, iosurface: ref, plane: 0) else { return false }
-            surfaces.append(surface)
-            targets.append(texture)
-        }
-        return true
-    }
-
     private func drawFrame() {
-        guard let renderer = renderer, let canvas = canvas, let device = device else { return }
-        let pixels = canvas.convertToBacking(canvas.bounds).size
-        let w = Int(pixels.width.rounded()), h = Int(pixels.height.rounded())
-        guard w >= 16, h >= 16 else { return }
-        if targets.count != 2 || targets[0].width != w || targets[0].height != h {
-            guard makeTargets(device, width: w, height: h) else { return }
-        }
-        let size = CGSize(width: w, height: h)
-        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-
+        guard let canvas = canvas else { return }
         if musicPending {
             startMusicIfWanted()
             if holdsMusic || CACurrentMediaTime() > musicDeadline { musicPending = false }
@@ -299,7 +232,8 @@ public final class AsciiReefView: ScreenSaverView {
 
         // a new scene when the grid changes, and now and then on a very long
         // run, before its clock loses precision
-        let resized = renderer.layout(pixels: size, scale: scale)
+        guard let resized = canvas.layout() else { return }
+        let renderer = canvas.renderer
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows
             || scene?.kind != kind || (scene?.time ?? 0) > 6 * 3600 {
             scene = ReefScene(
@@ -313,27 +247,10 @@ public final class AsciiReefView: ScreenSaverView {
         let dt = lastFrame == 0 ? 1.0 / 30.0 : now - lastFrame
         lastFrame = now
         scene.showHUD = showHUD && !isThumbnail
-        scene.lowest = lowest
-        scene.showFish = showFish
-        scene.showCrab = showCrab
-        scene.crab.outlinedLegs = outline
+        options.apply(to: scene)
         scene.advance(Float(dt))
         scene.render()
-
-        // draw into the surface that is not on screen, then swap
-        front = 1 - front
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = targets[front]
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let cmd = renderer.draw(scene: scene, pass: pass, present: nil) else { return }
-        cmd.waitUntilCompleted()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        canvas.layer?.contents = surfaces[front]
-        CATransaction.commit()
-        framesDrawn += 1
+        if canvas.show(scene) { framesDrawn += 1 }
     }
 
     // MARK: options
@@ -341,9 +258,9 @@ public final class AsciiReefView: ScreenSaverView {
     public override var hasConfigureSheet: Bool { true }
 
     public override var configureSheet: NSWindow? {
-        let s = sheet ?? SettingsSheet()
-        sheet = s
-        log.info("options sheet")
+        let s = stage ?? Stage()
+        stage = s
+        log.info("options")
         s.onChange = { [weak self] in
             guard let self = self else { return }
             self.readOptions()

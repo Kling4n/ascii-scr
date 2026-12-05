@@ -2,6 +2,15 @@
 
 ## 1.2.0
 
+- "Options…" opens a window with a scene running in it and the options beside
+  it, in place of the small sheet. What is changed shows in the scene at once
+  and is saved as it is changed; the window can be resized and zoomed, and the
+  music plays in it so the volume can be set by ear.
+- New options, for each scene on its own: how many fish (one to five), the
+  size of the fish and of the crab, and how far the fish of a school are from
+  one size. `reefctl set` takes them as `fishcount=`, `fishsize=`,
+  `fishspread=` and `crabsize=`, with `tank` in front for the aquarium.
+
 - A second scene, the aquarium: a small sea-water tank seen through its front
   glass, drawn the way the reef is: characters on dark water and nothing
   behind them, with the crab large in it. Sand banked up to the

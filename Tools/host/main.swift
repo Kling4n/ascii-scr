@@ -4,7 +4,7 @@
 //   reef-host build/AsciiReef.saver --frames 60  no window: draw 60 frames, report, exit
 //   reef-host ... --preview                      as the small preview in System Settings
 //   reef-host ... --mute                         a wide, low window: full grid, no music
-//   reef-host ... --options                      the Options sheet on its own, as System Settings shows it
+//   reef-host ... --options                      what "Options…" in System Settings opens
 //   reef-host ... --scene reef|aquarium|random   that scene, whatever the options say
 
 import AppKit
@@ -62,7 +62,7 @@ let closer = Closer()
 window.delegate = closer
 
 if options {
-    // the saver's window stays out of sight; the sheet hangs off a plain one
+    // the saver's window stays out of sight; a plain one stands in for System Settings
     guard view.hasConfigureSheet, let sheet = view.configureSheet else {
         FileHandle.standardError.write("no configure sheet\n".data(using: .utf8)!)
         exit(1)
@@ -70,9 +70,13 @@ if options {
     window.contentView = NSView(frame: rect)
     window.setContentSize(NSSize(width: 480, height: 300))
     window.center()
-    window.makeKeyAndOrderFront(nil)
+    window.orderBack(nil)
     app.activate(ignoringOtherApps: true)
-    window.beginSheet(sheet) { _ in NSApp.terminate(nil) }
+    window.beginSheet(sheet) { _ in }
+    // the saver shows the options in a window of its own
+    NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+        if note.object is NSPanel { NSApp.terminate(nil) }
+    }
     app.run()
 }
 
