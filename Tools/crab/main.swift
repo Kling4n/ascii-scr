@@ -9,7 +9,7 @@ final class CrabView: MTKView, MTKViewDelegate {
     private var renderer: ReefRenderer?
     private var scene: ReefScene?
     private var last: CFTimeInterval = 0
-    private var outlined = true, lively = true
+    private var outlined = false, lively = true
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -35,7 +35,7 @@ final class CrabView: MTKView, MTKViewDelegate {
         let resized = renderer.layout(pixels: drawableSize, scale: window?.backingScaleFactor ?? 2)
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows {
             scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                              seed: 7, crabOnly: true)
+                              seed: 7, kind: .stage)
         }
         guard let scene = scene else { return }
         let now = CACurrentMediaTime()

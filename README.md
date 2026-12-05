@@ -8,9 +8,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 
-A macOS screen saver. A clownfish lives in a sea anemone, a crab keeps to the
-sand around it, and all of it is drawn in text characters. A slow underwater
-ambient loop plays along.
+A macOS screen saver with two scenes, both drawn in text characters. On the
+reef a clownfish lives in a sea anemone and a crab keeps to the sand around it.
+In the aquarium the crab has a small sea-water tank to itself: sea grass, a
+giant clam, a stone to climb on, air bubbling up. A slow underwater ambient
+loop plays along.
 
 ```sh
 brew install --cask a0s/ascii-reef/ascii-reef
@@ -64,7 +66,8 @@ cd ascii-reef
 make install
 ```
 
-`make run` opens the saver in a window if you want a look before installing.
+`make run` opens the saver in a window if you want a look before installing;
+`make reef` and `make aquarium` open one scene by name.
 
 It needs macOS 13 or later and runs on Apple silicon and Intel.
 
@@ -95,21 +98,26 @@ To see it right away without waiting: `open -a ScreenSaverEngine`.
 
 ## Options
 
-The **Options…** button in System Settings has seven controls:
+The **Options…** button in System Settings has these controls:
 
 - **Play ambient music.** On by default. The small preview in System Settings
   stays silent either way.
 - **Volume.**
 - **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
   readout in the top left corner.
-- **Fish's lowest level.** How far down the fish swims. At 0.0 it goes all the
-  way down, in among the arms of the anemone and low over the sand. At 1.0 it
-  stays near the top of its range, about as in 1.0.3. The default is 0.0.
-- **Fish** and **Crab.** Who lives on the reef. Both are on by default; turn
-  either off and the other has the anemone to itself.
-- **Legs.** How the crab's legs are drawn: **Outlined**, with an outline and a
-  filling like its claws, or **Strokes**, as lines that run along them. The
-  default is Outlined.
+- **Scene.** **Reef**, **Aquarium**, or **Random**: one of the two, picked each
+  time the screen saver starts and for each display on its own. The default is
+  Random.
+- **Reef: Fish** and **Crab.** Who lives on the reef. Both are on by default;
+  turn either off and the other has the anemone to itself.
+- **Reef: Fish's lowest level.** How far down the fish swims. At 0.0 it goes
+  all the way down, in among the arms of the anemone and low over the sand. At
+  1.0 it stays near the top of its range, about as in 1.0.3. The default is 0.0.
+- **Aquarium: Crab** and **Fish.** Who lives in the tank. The crab is on by
+  default, the fish is off: turn it on and a small clownfish shares the tank.
+- **Crab's legs.** How the crab's legs are drawn: **Strokes**, as lines that run
+  along them, or **Outlined**, with an outline and a filling like its claws.
+  The default is Strokes.
 
 ## How it works
 

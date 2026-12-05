@@ -5,6 +5,7 @@
 //   reef-host ... --preview                      as the small preview in System Settings
 //   reef-host ... --mute                         a wide, low window: full grid, no music
 //   reef-host ... --options                      the Options sheet on its own, as System Settings shows it
+//   reef-host ... --scene reef|aquarium|random   that scene, whatever the options say
 
 import AppKit
 import ScreenSaver
@@ -24,6 +25,7 @@ while !args.isEmpty {
         preview = true
         size = NSSize(width: 320, height: 200)
     case "--options": options = true
+    case "--scene": setenv("ASCII_REEF_SCENE", args.isEmpty ? "" : args.removeFirst(), 1)
     case "--mute":
         // full size, but not large enough to count as a real screen: no music
         size = NSSize(width: 1080, height: 330)

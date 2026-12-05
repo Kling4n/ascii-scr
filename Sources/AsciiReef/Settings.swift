@@ -11,6 +11,11 @@ private let settingsLog = Logger(subsystem: "com.a0s.AsciiReef", category: "opti
 /// preferences it gets there come up empty whatever was written to them, so
 /// "Play ambient music" was never seen as off. A file in Application Support
 /// is something both the options sheet and the saver itself can read back.
+/// Which scene the saver shows: one of them every time, or either at random.
+enum SceneChoice: String, CaseIterable {
+    case reef, aquarium, random
+}
+
 enum Settings {
     static let module = "com.a0s.AsciiReef"
 
@@ -23,7 +28,12 @@ enum Settings {
         var lowest: Float = 0
         var fish = true
         var crab = true
-        var outline = true
+        var outline = false
+        var scene = SceneChoice.random.rawValue
+        /// who lives in the aquarium; `fish` and `crab` are for the reef
+        var tankFish = false
+        var tankCrab = true
+        var tankSurface = false
 
         /// Whatever `source` has a value for replaces what is here.
         mutating func take(_ source: (String) -> Any?) {
@@ -34,6 +44,10 @@ enum Settings {
             if let v = source("fish") as? Bool { fish = v }
             if let v = source("crab") as? Bool { crab = v }
             if let v = source("outline") as? Bool { outline = v }
+            if let v = source("scene") as? String { scene = v }
+            if let v = source("tankFish") as? Bool { tankFish = v }
+            if let v = source("tankCrab") as? Bool { tankCrab = v }
+            if let v = source("tankSurface") as? Bool { tankSurface = v }
         }
     }
 
@@ -103,6 +117,7 @@ enum Settings {
         let saved: [String: Any] = [
             "music": values.music, "volume": values.volume, "hud": values.hud, "lowest": values.lowest,
             "fish": values.fish, "crab": values.crab, "outline": values.outline,
+            "scene": values.scene, "tankFish": values.tankFish, "tankCrab": values.tankCrab, "tankSurface": values.tankSurface,
         ]
         if let data = try? PropertyListSerialization.data(fromPropertyList: saved, format: .xml, options: 0) {
             try? FileManager.default.createDirectory(
@@ -148,18 +163,43 @@ enum Settings {
         get { current().outline }
         set { var v = current(); v.outline = newValue; save(v) }
     }
+
+    static var scene: SceneChoice {
+        get { SceneChoice(rawValue: current().scene) ?? .random }
+        set { var v = current(); v.scene = newValue.rawValue; save(v) }
+    }
+
+    static var tankFish: Bool {
+        get { current().tankFish }
+        set { var v = current(); v.tankFish = newValue; save(v) }
+    }
+
+    static var tankCrab: Bool {
+        get { current().tankCrab }
+        set { var v = current(); v.tankCrab = newValue; save(v) }
+    }
+
+    /// The water's surface along the top of the aquarium.
+    static var tankSurface: Bool {
+        get { current().tankSurface }
+        set { var v = current(); v.tankSurface = newValue; save(v) }
+    }
 }
 
 /// The options sheet: built by hand, there is no nib in the bundle.
 final class SettingsSheet: NSObject {
     let window: NSWindow
-    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 334))
+    private let content = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 520))
     private var panel: NSPanel?
     private var watch: Timer?
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
+    private let sceneMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let fishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
     private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
+    private let tankCrabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
+    private let tankFishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
+    private let surfaceBox = NSButton(checkboxWithTitle: "Water surface", target: nil, action: nil)
     private let legsMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let slider = NSSlider(value: 0.6, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let lowestSlider = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
@@ -167,8 +207,7 @@ final class SettingsSheet: NSObject {
 
     override init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 334),
-            styleMask: [.titled], backing: .buffered, defer: true)
+            contentRect: content.frame, styleMask: [.titled], backing: .buffered, defer: true)
         super.init()
         window.title = "ASCII Reef"
         window.isReleasedWhenClosed = false
@@ -176,38 +215,46 @@ final class SettingsSheet: NSObject {
         let title = NSTextField(labelWithString: "ASCII Reef")
         title.font = .boldSystemFont(ofSize: 14)
         let volumeLabel = NSTextField(labelWithString: "Volume")
+        let sceneLabel = NSTextField(labelWithString: "Scene")
         let lowestLabel = NSTextField(labelWithString: "Fish's lowest level")
-        let legsLabel = NSTextField(labelWithString: "Legs")
+        let legsLabel = NSTextField(labelWithString: "Crab's legs")
         let done = NSButton(title: "Done", target: self, action: #selector(close))
         done.keyEquivalent = "\r"
         done.bezelStyle = .rounded
 
-        musicBox.target = self
-        musicBox.action = #selector(changed)
-        for box in [hudBox, fishBox, crabBox] {
+        for box in [musicBox, hudBox, fishBox, crabBox, tankCrabBox, tankFishBox, surfaceBox] {
             box.target = self
             box.action = #selector(changed)
         }
+        sceneMenu.addItems(withTitles: ["Reef", "Aquarium", "Random"])
+        sceneMenu.toolTip = "The reef with the anemone, the aquarium, or one of the two picked each time the screen saver starts."
         legsMenu.addItems(withTitles: ["Outlined", "Strokes"])
-        legsMenu.target = self
-        legsMenu.action = #selector(changed)
-        slider.target = self
-        slider.action = #selector(changed)
-        slider.isContinuous = true
-        lowestSlider.target = self
-        lowestSlider.action = #selector(changed)
-        lowestSlider.isContinuous = true
+        legsMenu.toolTip = "How the crab's legs are drawn: with an outline and a filling, like its claws, "
+            + "or as strokes that run along them."
+        for menu in [sceneMenu, legsMenu] {
+            menu.target = self
+            menu.action = #selector(changed)
+        }
+        for s in [slider, lowestSlider] {
+            s.target = self
+            s.action = #selector(changed)
+            s.isContinuous = true
+        }
         lowestSlider.numberOfTickMarks = 3
         lowestSlider.tickMarkPosition = .below
         lowestSlider.toolTip = "How far down the fish swims, as a share of its highest level: "
             + "0.0 lets it go all the way down, 1.0 keeps it at the top."
 
-        let volumeRow = NSStackView(views: [volumeLabel, slider])
-        volumeRow.orientation = .horizontal
-        volumeRow.spacing = 10
-        let lowestRow = NSStackView(views: [lowestLabel, lowestSlider])
-        lowestRow.orientation = .horizontal
-        lowestRow.spacing = 10
+        func row(_ views: [NSView], spacing: CGFloat = 10) -> NSStackView {
+            let r = NSStackView(views: views)
+            r.orientation = .horizontal
+            r.spacing = spacing
+            return r
+        }
+        let volumeRow = row([volumeLabel, slider])
+        let sceneRow = row([sceneLabel, sceneMenu])
+        let legsRow = row([legsLabel, legsMenu])
+        let lowestRow = row([lowestLabel, lowestSlider])
         // what the three tick marks stand for, under the slider
         let marks = NSStackView(views: ["0.0", "0.5", "1.0"].map { text -> NSTextField in
             let mark = NSTextField(labelWithString: text)
@@ -218,30 +265,38 @@ final class SettingsSheet: NSObject {
         marks.orientation = .horizontal
         marks.distribution = .equalSpacing
         let marksIndent = NSView()
-        let marksRow = NSStackView(views: [marksIndent, marks])
-        marksRow.orientation = .horizontal
-        marksRow.spacing = 10
-        // room to spare goes to the row with the button, as before
-        marksRow.setHuggingPriority(.defaultHigh, for: .vertical)
-        let doneRow = NSStackView(views: [NSView(), done])
-        doneRow.orientation = .horizontal
+        let marksRow = row([marksIndent, marks])
+        let doneRow = row([NSView(), done])
 
-        legsMenu.toolTip = "How the crab's legs are drawn: with an outline and a filling, like its claws, "
-            + "or as strokes that run along them."
-        // what belongs to the crab sits under it, set in
-        let legsIndent = NSView()
-        legsIndent.widthAnchor.constraint(equalToConstant: 14).isActive = true
-        let legsRow = NSStackView(views: [legsIndent, legsLabel, legsMenu])
-        legsRow.orientation = .horizontal
-        legsRow.spacing = 8
-        legsRow.setHuggingPriority(.defaultHigh, for: .vertical)
-        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, fishBox, lowestRow, marksRow, crabBox,
-                                        legsRow, doneRow])
+        /// What belongs to one scene, under its name.
+        func group(_ name: String, _ views: [NSView]) -> NSBox {
+            let inner = NSStackView(views: views)
+            inner.orientation = .vertical
+            inner.alignment = .leading
+            inner.spacing = 10
+            inner.translatesAutoresizingMaskIntoConstraints = false
+            let box = NSBox()
+            box.title = name
+            box.contentViewMargins = NSSize(width: 12, height: 10)
+            box.contentView?.addSubview(inner)
+            if let host = box.contentView {
+                NSLayoutConstraint.activate([
+                    inner.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                    inner.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                    inner.topAnchor.constraint(equalTo: host.topAnchor),
+                    inner.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+                ])
+            }
+            return box
+        }
+        let reefBox = group("Reef", [fishBox, lowestRow, marksRow, crabBox])
+        let tankBox = group("Aquarium", [tankCrabBox, tankFishBox, surfaceBox])
+        (reefBox.contentView?.subviews.first as? NSStackView)?.setCustomSpacing(2, after: lowestRow)
+
+        let stack = NSStackView(views: [title, musicBox, volumeRow, hudBox, sceneRow, reefBox, tankBox, legsRow, doneRow])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
-        stack.setCustomSpacing(2, after: lowestRow)
-        stack.setCustomSpacing(8, after: crabBox)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 18, right: 22)
         stack.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(stack)
@@ -249,15 +304,21 @@ final class SettingsSheet: NSObject {
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             stack.topAnchor.constraint(equalTo: content.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             volumeRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            lowestRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            marksRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            reefBox.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            tankBox.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
             doneRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            // the two sliders start at the same place, the marks under theirs
-            volumeLabel.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
+            lowestRow.widthAnchor.constraint(equalTo: reefBox.widthAnchor, constant: -30),
+            marksRow.widthAnchor.constraint(equalTo: lowestRow.widthAnchor),
             marksIndent.widthAnchor.constraint(equalTo: lowestLabel.widthAnchor),
+            // the labels in front of a control are one column
+            volumeLabel.widthAnchor.constraint(equalTo: legsLabel.widthAnchor),
+            sceneLabel.widthAnchor.constraint(equalTo: legsLabel.widthAnchor),
         ])
+        // as tall as what is in it
+        content.setFrameSize(NSSize(width: content.frame.width, height: stack.fittingSize.height))
+        stack.bottomAnchor.constraint(equalTo: content.bottomAnchor).isActive = true
+        window.setContentSize(content.frame.size)
         window.contentView = content
         load()
     }
@@ -266,13 +327,21 @@ final class SettingsSheet: NSObject {
         musicBox.state = Settings.music ? .on : .off
         hudBox.state = Settings.hud ? .on : .off
         slider.floatValue = Settings.volume
-        slider.isEnabled = Settings.music
         lowestSlider.floatValue = Settings.lowest
-        lowestSlider.isEnabled = Settings.fish
+        sceneMenu.selectItem(at: SceneChoice.allCases.firstIndex(of: Settings.scene) ?? 2)
         fishBox.state = Settings.fish ? .on : .off
         crabBox.state = Settings.crab ? .on : .off
+        tankFishBox.state = Settings.tankFish ? .on : .off
+        tankCrabBox.state = Settings.tankCrab ? .on : .off
+        surfaceBox.state = Settings.tankSurface ? .on : .off
         legsMenu.selectItem(at: Settings.outline ? 0 : 1)
-        legsMenu.isEnabled = Settings.crab
+        enable()
+    }
+
+    private func enable() {
+        slider.isEnabled = Settings.music
+        lowestSlider.isEnabled = Settings.fish
+        legsMenu.isEnabled = Settings.crab || Settings.tankCrab
     }
 
     @objc private func changed() {
@@ -280,12 +349,14 @@ final class SettingsSheet: NSObject {
         Settings.hud = hudBox.state == .on
         Settings.volume = slider.floatValue
         Settings.lowest = lowestSlider.floatValue
+        Settings.scene = SceneChoice.allCases[max(sceneMenu.indexOfSelectedItem, 0)]
         Settings.fish = fishBox.state == .on
         Settings.crab = crabBox.state == .on
+        Settings.tankFish = tankFishBox.state == .on
+        Settings.tankCrab = tankCrabBox.state == .on
+        Settings.tankSurface = surfaceBox.state == .on
         Settings.outline = legsMenu.indexOfSelectedItem == 0
-        legsMenu.isEnabled = Settings.crab
-        slider.isEnabled = Settings.music
-        lowestSlider.isEnabled = Settings.fish
+        enable()
         onChange?()
     }
 

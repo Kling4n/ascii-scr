@@ -2,8 +2,8 @@
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
 //               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
-//               [--strokes] [--still]        the crab's legs as strokes; the crab without its restless fits
-//               [--crab-only]                the crab close up on bare sand
+//               [--outlined] [--still]       the crab's legs outlined and filled, not strokes; the crab without its restless fits
+//               [--scene reef|aquarium]      which scene ([--surface]: the aquarium with its water surface); [--crab-only] the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
 
 import AppKit
@@ -21,8 +21,9 @@ var hud = true
 var lowest: Float = 0
 var debug = false
 var showFish = true, showCrab = true
-var crabOnly = false
-var outline = true, fidget = true
+var kind = SceneKind.reef
+var surface = false
+var outline = false, fidget = true
 var video: (start: Double, length: Double, fps: Double)?
 var cuesPath: String?
 
@@ -44,8 +45,11 @@ while !args.isEmpty {
     case "--debug": debug = true
     case "--no-fish": showFish = false
     case "--no-crab": showCrab = false
-    case "--crab-only": crabOnly = true
+    case "--crab-only": kind = .stage
+    case "--surface": surface = true
+    case "--scene": kind = SceneKind(rawValue: value()) ?? .reef
     case "--strokes": outline = false
+    case "--outlined": outline = true
     case "--still": fidget = false
     // with --video: when a claw snapped, a foot came down or the sand was dug, in seconds from the first frame
     case "--cues": cuesPath = value()
@@ -68,13 +72,13 @@ else {
 
 let pw = Int(CGFloat(width) * scale), ph = Int(CGFloat(height) * scale)
 renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale)
-let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed,
-                      crabOnly: crabOnly)
+let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed, kind: kind)
 scene.crab.outlinedLegs = outline
 scene.crab.lively = fidget
 scene.showHUD = hud
+(scene.place as? Aquarium)?.showSurface = surface
 scene.lowest = lowest
-if !crabOnly { scene.showFish = showFish }
+if kind != .stage { scene.showFish = showFish }
 scene.showCrab = showCrab
 FileHandle.standardError.write("grid \(renderer.cols)x\(renderer.rows), cell \(renderer.cellW)x\(renderer.cellH) px\n".data(using: .utf8)!)
 

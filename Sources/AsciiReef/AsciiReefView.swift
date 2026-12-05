@@ -31,7 +31,11 @@ public final class AsciiReefView: ScreenSaverView {
     private var lowest: Float = 0
     private var showFish = true
     private var showCrab = true
-    private var outline = true
+    private var outline = false
+    private var choice = SceneChoice.random
+    private var kind = SceneKind.reef
+    /// the scene a random choice came to, for as long as this run of the saver lasts
+    private var drawn = Bool.random() ? SceneKind.reef : .aquarium
     private var sheet: SettingsSheet?
     private static let live = NSHashTable<AsciiReefView>.weakObjects()
     private var startedAt: CFTimeInterval = 0
@@ -97,6 +101,7 @@ public final class AsciiReefView: ScreenSaverView {
         dismissedAt = nil
         dormant = false
         log.info("start \(Int(self.bounds.width))x\(Int(self.bounds.height))")
+        drawn = Bool.random() ? .reef : .aquarium
         readOptions()
         // Decided over the first seconds: the view has to get its real size
         // first, and the system takes a moment to bring the saver forward.
@@ -135,9 +140,17 @@ public final class AsciiReefView: ScreenSaverView {
     private func readOptions() {
         showHUD = Settings.hud
         lowest = Settings.lowest
-        showFish = Settings.fish
-        showCrab = Settings.crab
         outline = Settings.outline
+        choice = Settings.scene
+        // `make reef` and `make aquarium` ask for a scene by name
+        if let asked = ProcessInfo.processInfo.environment["ASCII_REEF_SCENE"].flatMap(SceneChoice.init) { choice = asked }
+        switch choice {
+        case .reef: kind = .reef
+        case .aquarium: kind = .aquarium
+        case .random: kind = drawn
+        }
+        showFish = kind == .aquarium ? Settings.tankFish : Settings.fish
+        showCrab = kind == .aquarium ? Settings.tankCrab : Settings.crab
     }
 
     private func startMusicIfWanted() {
@@ -286,10 +299,11 @@ public final class AsciiReefView: ScreenSaverView {
         // run, before its clock loses precision
         let resized = renderer.layout(pixels: size, scale: scale)
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows
-            || (scene?.time ?? 0) > 6 * 3600 {
+            || scene?.kind != kind || (scene?.time ?? 0) > 6 * 3600 {
             scene = ReefScene(
                 cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                seed: UInt64.random(in: 1...UInt64.max >> 1))
+                seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind)
+            log.info("scene: \(self.kind.rawValue, privacy: .public)")
         }
         guard let scene = scene else { return }
 
@@ -301,6 +315,7 @@ public final class AsciiReefView: ScreenSaverView {
         scene.showFish = showFish
         scene.showCrab = showCrab
         scene.crab.outlinedLegs = outline
+        (scene.place as? Aquarium)?.showSurface = Settings.tankSurface
         scene.advance(Float(dt))
         scene.render()
 

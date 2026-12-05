@@ -9,6 +9,7 @@
 #   Tools/reefctl get                 the options, as the saver reads them
 #   Tools/reefctl set k=v ...         music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off
 #                                     outline=on|off (the crab's legs: outlined and filled, or strokes)
+#                                     scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tanksurface=on|off
 #   Tools/reefctl start               start the screen saver now
 #   Tools/reefctl stop                dismiss it (a press of shift)
 #   Tools/reefctl hosts               legacyScreenSaver processes: age, CPU, what they loaded
@@ -143,23 +144,29 @@ get)
     if [ -f "$SETTINGS" ]; then
         plutil -convert json -o - "$SETTINGS" | python3 -I -c 'import json,sys; [print(f"{k}={v}") for k,v in sorted(json.load(sys.stdin).items())]'
     else
-        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 fish=True crab=True outline=True)"
+        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 fish=True crab=True outline=False" \
+             "scene=random tankFish=False tankCrab=True tankSurface=False)"
     fi
     ;;
 
 set)
     shift
-    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off"
+    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tanksurface=on|off"
     python3 -I - "$SETTINGS" "$@" <<'EOF'
 import os, plistlib, sys
 path, pairs = sys.argv[1], sys.argv[2:]
 values = {"music": True, "volume": 0.6, "hud": True, "lowest": 0.0, "fish": True, "crab": True,
-          "outline": True}
+          "outline": False, "scene": "random", "tankFish": False, "tankCrab": True, "tankSurface": False}
 if os.path.exists(path):
     values.update(plistlib.load(open(path, "rb")))
 for pair in pairs:
     key, _, raw = pair.partition("=")
-    if key in ("music", "hud", "fish", "crab", "outline"):
+    key = {"tankfish": "tankFish", "tankcrab": "tankCrab", "tanksurface": "tankSurface"}.get(key, key)
+    if key == "scene":
+        if raw not in ("reef", "aquarium", "random"):
+            sys.exit("reefctl: scene is reef, aquarium or random")
+        values[key] = raw
+    elif key in ("music", "hud", "fish", "crab", "outline", "tankFish", "tankCrab", "tankSurface"):
         if raw.lower() not in ("on", "off", "true", "false", "1", "0", "yes", "no"):
             sys.exit(f"reefctl: {key} is on or off")
         values[key] = raw.lower() in ("on", "true", "1", "yes")

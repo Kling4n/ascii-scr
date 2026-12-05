@@ -5,7 +5,7 @@ ARCHS     := arm64 x86_64
 SWIFTC    := xcrun swiftc
 SWIFTFLAGS := -O -wmo -swift-version 5 -parse-as-library -module-name $(NAME)
 
-CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Scene.swift Renderer.swift)
+CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Habitat.swift Reef.swift Weed.swift Clam.swift Aquarium.swift Scene.swift Renderer.swift)
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 
@@ -33,7 +33,7 @@ else
 NOTARY_AUTH := --keychain-profile "$(NOTARY_PROFILE)"
 endif
 
-.PHONY: all saver install uninstall run check crab music thumbnail frame promo zip notarize dmg clean
+.PHONY: all saver install uninstall run reef aquarium check crab music thumbnail frame promo zip notarize dmg clean
 
 all: saver
 
@@ -71,14 +71,18 @@ build/reef-host: Tools/host/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -swift-version 5 Tools/host/main.swift -o $@
 
-# look at it in a window, with sound
+# look at it in a window, with sound: the scene the options choose, or one by name
 run: $(SAVER) build/reef-host
 	build/reef-host $(SAVER)
+
+reef aquarium: $(SAVER) build/reef-host
+	build/reef-host $(SAVER) --scene $@
 
 # load the bundle and draw a second's worth of frames without showing anything
 check: $(SAVER) build/reef-host
 	build/reef-host $(SAVER) --preview --frames 30
-	build/reef-host $(SAVER) --mute --frames 30
+	build/reef-host $(SAVER) --mute --frames 30 --scene reef
+	build/reef-host $(SAVER) --mute --frames 30 --scene aquarium
 
 # the off-screen renderer: `make frame` writes build/frame.png
 build/reef-render: $(CORE) Tools/render/main.swift

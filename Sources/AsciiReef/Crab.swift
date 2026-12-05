@@ -23,6 +23,10 @@ struct CrabGround {
     var posts: [V3] = []
     /// set to keep the crab to a small patch around this place, for looking at it
     var stage: V3?
+    /// in a tank: the places it goes between, and how much it likes each
+    var haunts: [(at: V3, spread: Float, liking: Float)] = []
+    /// things too big to climb over, and how far to keep from the middle of each
+    var blocks: [(at: V3, r: Float)] = []
 
     func spread(_ x: Float, _ z: Float) -> Float { seabed.spread(x, z) }
     func height(_ x: Float, _ z: Float) -> Float { seabed.height(x, z) }
@@ -153,7 +157,7 @@ final class Crab: Mover {
     }
 
     /// Legs drawn with an outline and a filling, like the claws, not as strokes.
-    var outlinedLegs = true
+    var outlinedLegs = false
     /// Restless in fits: for a few seconds it shifts its weight and lifts a foot or two, then it is still again.
     var lively = true
     private var fit: Float = 0
@@ -272,6 +276,16 @@ final class Crab: Mover {
             target = stage + V3(rng.range(-0.15, 0.15), 0, rng.range(-0.12, 0.12))
             return
         }
+        if !g.haunts.isEmpty {
+            inAnemone = false
+            // somewhere else than where it is
+            let far = g.haunts.filter { simd_length(V3($0.at.x - pos.x, 0, $0.at.z - pos.z)) > 0.5 }
+            var pick = rng.uni() * far.reduce(0) { $0 + $1.liking }
+            let h = far.first { pick -= $0.liking; return pick <= 0 } ?? g.haunts[0]
+            let x = h.at.x + rng.range(-1, 1) * h.spread, z = h.at.z + rng.range(-0.5, 0.5) * h.spread
+            target = V3(clampf(x, -g.reach(z), g.reach(z)), 0, clampf(z, g.zBack, g.zFront))
+            return
+        }
         let r = rng.uni()
         inAnemone = r < 0.1
         if inAnemone {
@@ -316,6 +330,7 @@ final class Crab: Mover {
         settled = rng.uni() < 0.3
         busyLeft = inAnemone ? rng.range(15, 30) : rng.range(40, 90)
         if g.stage != nil { busyLeft = rng.range(8, 14) }
+        if !g.haunts.isEmpty { busyLeft = rng.range(16, 38) }
         fidgetLeft = rng.range(4, 10)
         restYaw = rng.range(-.pi, .pi)
     }
@@ -386,8 +401,8 @@ final class Crab: Mover {
         var near = false
         var from = V3.zero
         if let f = fish {
-            let half = f.F * (0.45 * Fish.L)
-            for p in [f.pos, f.pos + half, f.pos - half] where simd_length(p - pos) < 0.75 {
+            let half = f.F * (0.45 * f.size)
+            for p in [f.pos, f.pos + half, f.pos - half] where simd_length(p - pos) < 0.75 * (f.size / 1.2) {
                 near = true
                 from = p
             }
@@ -423,12 +438,13 @@ final class Crab: Mover {
     func update(dt: Float, t: Float, rng: inout RNG, ground g: CrabGround, fish: Fish?) {
         clock = t
         let before = vel
-        watch(fish, &rng, dt, staged: g.stage != nil)
-        if g.stage != nil {
-            // nobody to be startled by here, so it shows its claws now and then anyway
+        // alone, with nobody to be startled by, it shows its claws now and then anyway
+        let alone = g.stage != nil || (!g.haunts.isEmpty && fish == nil)
+        watch(fish, &rng, dt, staged: alone)
+        if alone {
             showLeft -= dt
-            if showLeft <= 0 {
-                showLeft = rng.range(16, 24)
+            if showLeft <= 0 && (g.stage != nil || !walking) {
+                showLeft = g.stage != nil ? rng.range(16, 24) : rng.range(35, 70)
                 alarmLeft = 3
                 dart = rng.uni() < 0.5 ? 1 : -1
                 startle(&rng)
@@ -439,7 +455,7 @@ final class Crab: Mover {
         var dist = simd_length(to)
         if walking {
             legTime += dt
-            if dist < 0.06 || legTime > 90 { arrive(&rng, g) }
+            if dist < 0.06 || legTime > (g.haunts.isEmpty ? 90 : 25) { arrive(&rng, g) }
         } else if rear < 0.3 {
             busyLeft -= dt
             fidgetLeft -= dt
@@ -460,6 +476,10 @@ final class Crab: Mover {
             for post in g.posts {
                 let off = V3(pos.x - post.x, 0, pos.z - post.z), gap = simd_length(off)
                 if gap < 0.5 && gap > 1e-4 { dir = norm(dir + off * ((0.5 - gap) * 6 / gap), dir) }
+            }
+            for b in g.blocks {
+                let off = V3(pos.x - b.at.x, 0, pos.z - b.at.z), gap = simd_length(off)
+                if gap < b.r && gap > 1e-4 { dir = norm(dir + off * ((b.r - gap) * 6 / gap), dir) }
             }
             // side on to the way it is going, whichever way round is the smaller turn
             let a = atan2(dir.z, dir.x)
@@ -510,6 +530,11 @@ final class Crab: Mover {
             }
         }
         pos += vel * dt
+        if !g.haunts.isEmpty {
+            // it stays where the glass shows it
+            pos.x = clampf(pos.x, -g.reach(pos.z), g.reach(pos.z))
+            pos.z = clampf(pos.z, g.zBack, g.zFront)
+        }
 
         fitLeft -= dt
         if fitLeft <= 0 {
