@@ -9,7 +9,8 @@
   The slider stops at each whole number of pixels a character can be wide.
   The glow and the shafts of light are measured in characters, so they are
   scaled to match and look the same at every size. At 100% the picture is
-  unchanged. Thanks to Pavel Pravosud (@rwz), who wrote it.
+  unchanged, and the status line keeps its size whatever the characters'.
+  Thanks to Pavel Pravosud (@rwz), who wrote it.
 - `reefctl set charsize=0.05..2`, and `reef-render --char-size`.
 - The status line ends with the frames drawn a second: 30 as long as the
   picture keeps up.

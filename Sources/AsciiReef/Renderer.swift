@@ -16,6 +16,10 @@ struct Uniforms {
     float pad0, pad1;
     float topR, topG, topB, pad2;
     float deepR, deepG, deepB, pad3;
+    float hx, hy;      // top-left corner of the status line, pixels
+    float hcw, hch;    // its cell size, pixels
+    float hn;          // its length, characters
+    float hudR, hudG, hudB;
 };
 
 struct VOut { float4 pos [[position]]; };
@@ -32,7 +36,9 @@ fragment float4 reef_fragment(VOut in [[stage_in]],
                               texture2d<float> cells [[texture(0)]],
                               texture2d<float> atlas [[texture(1)]],
                               texture2d<float> glow [[texture(2)]],
-                              texture2d<float> backdrop [[texture(3)]]) {
+                              texture2d<float> backdrop [[texture(3)]],
+                              texture2d<float> hud [[texture(4)]],
+                              texture2d<float> hudAtlas [[texture(5)]]) {
     constexpr sampler lin(filter::linear, address::clamp_to_edge);
     float2 frag = in.pos.xy;
     float2 uv = frag / float2(u.rw, u.rh);
@@ -59,6 +65,18 @@ fragment float4 reef_fragment(VOut in [[stage_in]],
             col = mix(col, c.rgb, a);
         }
     }
+
+    // the status line, when the grid is not of the default size: its characters stay as they were
+    float2 hp = frag - float2(u.hx, u.hy);
+    if (u.hn > 0.0 && hp.x >= 0.0 && hp.y >= 0.0 && hp.y < u.hch && hp.x < u.hn * u.hcw) {
+        int k = int(hp.x / u.hcw);
+        int gi = int(hud.read(uint2(k, 0)).r * 255.0 + 0.5);
+        if (gi > 0) {
+            int2 lp = int2(floor(hp)) - int2(k * int(u.hcw), 0);
+            float a = hudAtlas.read(uint2(gi * int(u.hcw) + lp.x, lp.y)).r;
+            col = mix(col, float3(u.hudR, u.hudG, u.hudB), a);
+        }
+    }
     return float4(col, 1.0);
 }
 """
@@ -74,6 +92,12 @@ final class ReefRenderer {
     private var cellTex: MTLTexture?
     private var glowTex: MTLTexture?
     private var backTex: MTLTexture?
+    /// the status line, a glyph index per character, and the characters of the default size to draw it with
+    private var hudTex: MTLTexture?
+    private var hudAtlas: MTLTexture?
+    private var hudX: Float = 0
+    private var hudY: Float = 0
+    private static let hudRoom = 128
 
     private(set) var cellW = 0
     private(set) var cellH = 0
@@ -123,7 +147,17 @@ final class ReefRenderer {
         let cw = max(Int((CGFloat(base) * charSize).rounded()), 2)
         if pixels == targetSize && cw == cellW && atlas != nil { return false }
         targetSize = pixels
+        if base != baseW || hudAtlas == nil { hudAtlas = makeAtlas(cw: base, ch: base * 2) }
         baseW = base
+        // where the scene puts the line on a grid of the default size
+        let across = (pixels.width / CGFloat(base)).rounded(.up), down = (pixels.height / CGFloat(base * 2)).rounded(.up)
+        hudX = Float(((pixels.width - across * CGFloat(base)) / 2).rounded()) + Float(ReefScene.hudAt.col * base)
+        hudY = Float(((pixels.height - down * CGFloat(base * 2)) / 2).rounded()) + Float(ReefScene.hudAt.row * base * 2)
+        if hudTex == nil {
+            let hd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: ReefRenderer.hudRoom, height: 1, mipmapped: false)
+            hd.usage = .shaderRead
+            hudTex = device.makeTexture(descriptor: hd)
+        }
         let ch = cw * 2
         // exactly 1 at the default size, so the default picture is as before
         density = Float(base) / Float(cw)
@@ -194,6 +228,7 @@ final class ReefRenderer {
     /// built for this renderer's grid.
     func draw(scene: ReefScene, pass: MTLRenderPassDescriptor, present drawable: MTLDrawable?) -> MTLCommandBuffer? {
         guard let atlas = atlas, let cellTex = cellTex, let glowTex = glowTex, let backTex = backTex,
+              let hudTex = hudTex, let hudAtlas = hudAtlas,
               scene.cols == cols, scene.rows == rows,
               let cmd = queue.makeCommandBuffer()
         else { return nil }
@@ -209,6 +244,17 @@ final class ReefRenderer {
             backTex.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: cols * 4)
         }
         let water = scene.water
+        var hudN = 0
+        if let line = scene.hudLine {
+            var glyphs = [UInt8](repeating: 0, count: ReefRenderer.hudRoom)
+            let room = min(glyphs.count, (Int(targetSize.width) - Int(hudX)) / baseW - 1)
+            for b in line.utf8 where hudN < room {
+                glyphs[hudN] = b > 32 && b < 127 ? b - 32 : 0
+                hudN += 1
+            }
+            hudTex.replace(region: MTLRegionMake2D(0, 0, glyphs.count, 1), mipmapLevel: 0, withBytes: glyphs, bytesPerRow: glyphs.count)
+        }
+        let tint = ReefScene.hudTint
 
         var u: [Float] = [
             originX, originY, Float(cellW), Float(cellH),
@@ -216,6 +262,8 @@ final class ReefRenderer {
             scene.time, 0.34, 0, 0,
             water.top.x, water.top.y, water.top.z, 0,
             water.deep.x, water.deep.y, water.deep.z, 0,
+            hudX, hudY, Float(baseW), Float(baseW * 2),
+            Float(hudN), tint.x, tint.y, tint.z,
         ]
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         enc.setRenderPipelineState(pipeline)
@@ -224,6 +272,8 @@ final class ReefRenderer {
         enc.setFragmentTexture(atlas, index: 1)
         enc.setFragmentTexture(glowTex, index: 2)
         enc.setFragmentTexture(backTex, index: 3)
+        enc.setFragmentTexture(hudTex, index: 4)
+        enc.setFragmentTexture(hudAtlas, index: 5)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
         if let drawable = drawable { cmd.present(drawable) }

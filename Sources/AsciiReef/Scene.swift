@@ -29,6 +29,12 @@ final class ReefScene {
     var crabScale: Float = 1 { didSet { crab.resize(Crab.baseW * crabScale, ground: place.ground) } }
     /// frames a second as whoever shows the scene counts them, for the status line; 0 leaves it out
     var fps: Float = 0
+    /// The status line when it is not in the cells: on a grid that is not of the default size the
+    /// renderer draws it over the picture, in characters of the default size.
+    private(set) var hudLine: String?
+    static let hudTint = V3(0.50, 0.55, 0.63)
+    /// where the status line begins, in cells of the default size
+    static let hudAt = (col: 4, row: 2)
     /// shown in place of the status line
     var hudText: String?
     /// Set to keep a list of what could be heard, for putting sound to a recording: when, what,
@@ -64,12 +70,14 @@ final class ReefScene {
     /// the glow is measured in cells: more of them on a finer grid, to look the same
     private let blurAcross: (Int, Int)
     private let blurDown: Int
+    private let density: Float
 
     init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64, kind: SceneKind = .reef, density: Float = 1) {
         self.cols = max(cols, 8)
         self.rows = max(rows, 4)
         blurAcross = (max(Int((3 * density).rounded()), 1), max(Int((2 * density).rounded()), 1))
         blurDown = max(Int(density.rounded()), 1)
+        self.density = density
         self.kind = kind
         buf = CellBuffer(cols: self.cols, rows: self.rows)
         rng = RNG(seed)
@@ -247,6 +255,7 @@ final class ReefScene {
         resolve()
         for i in lit.indices { lit[i] = .zero }
         place.finish(buf, backdrop: &lit, t: time)
+        hudLine = nil
         if showHUD { drawHUD() }
         pack()
     }
@@ -354,13 +363,25 @@ final class ReefScene {
     }
 
     private func drawHUD() {
-        guard rows > 24, cols > 60 else { return }
+        guard Float(rows) > 24 * density, Float(cols) > 60 * density else { return }
         let text = hudText ?? (showFish
             ? String(format: "tail %.1f Hz   speed %.2f   chars %d", fish.hz, fish.speed, charCount)
             : "chars \(charCount)") + (fps > 0 ? String(format: "   %.0f fps", fps) : "")
-        let row = 2
-        var col = 4
-        let tint = V3(0.50, 0.55, 0.63)
+        let row = ReefScene.hudAt.row
+        var col = ReefScene.hudAt.col
+        if density != 1 {
+            hudLine = text
+            // room for it among the characters
+            let c0 = max(Int(Float(col) * density) - 1, 0)
+            let c1 = min(Int((Float(col + text.utf8.count) * density).rounded(.up)) + 1, cols)
+            let r0 = max(Int(Float(row) * density) - 1, 0)
+            let r1 = min(Int((Float(row + 1) * density).rounded(.up)) + 1, rows)
+            for r in r0..<max(r1, r0) {
+                for c in c0..<max(c1, c0) { buf.glyph[r * cols + c] = 0 }
+            }
+            return
+        }
+        let tint = ReefScene.hudTint
         for b in text.utf8 {
             if col >= cols - 1 { break }
             let i = row * cols + col
