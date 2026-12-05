@@ -72,7 +72,9 @@ final class ReefScene {
     private let blurDown: Int
     private let density: Float
 
-    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64, kind: SceneKind = .reef, density: Float = 1) {
+    /// `scattered`: the fish and the crab begin anywhere they might be, not at the one place the scene gives each.
+    init(cols: Int, rows: Int, cellAspect: Float, seed: UInt64, kind: SceneKind = .reef, density: Float = 1,
+         scattered: Bool = false) {
         self.cols = max(cols, 8)
         self.rows = max(rows, 4)
         blurAcross = (max(Int((3 * density).rounded()), 1), max(Int((2 * density).rounded()), 1))
@@ -104,6 +106,12 @@ final class ReefScene {
             f.pos = i == 0 ? place.fishStart
                 : place.bounds.fit(place.fishStart + V3(Float(i % 2 == 0 ? 1 : -1) * 0.7 * k * Float((i + 1) / 2), 0.25 * k * Float(i), -0.3 * k * Float(i)))
             return f
+        }
+        if scattered {
+            var dice = RNG(seed ^ 0x5CA77E2)
+            crab.scatter(&dice, ground: place.ground)
+            place.bounds.crab = crab.pos
+            for f in school { f.scatter(&dice, bounds: place.bounds) }
         }
         // let everything settle before the first frame
         for _ in 0..<90 { tick(1 / 60) }

@@ -240,7 +240,8 @@ public final class AsciiReefView: ScreenSaverView {
             || scene?.kind != kind || (scene?.time ?? 0) > 6 * 3600 {
             scene = ReefScene(
                 cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density)
+                seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density,
+                scattered: true)
             log.info("scene: \(self.kind.rawValue, privacy: .public)")
         }
         guard let scene = scene else { return }
