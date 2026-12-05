@@ -55,6 +55,9 @@ struct SwimBounds {
         return y
     }
 
+    /// As low as `lowest` lets the fish swim at a place.
+    func floor(_ x: Float, _ z: Float) -> Float { lerp(bed(x, z), ceiling(z), lowest) }
+
     /// Bring a point at the top of the range down to a height to swim at,
     /// anywhere from the bottom of the range up, for a random `u` in 0..<1.
     /// The two ends come up more often than the middle: the fish spends
@@ -172,6 +175,7 @@ final class Fish {
         let mid = (b.yLo + b.top) / 2
         if leg == .gazing || leg == .peering {
             target = b.fit(V3((pos.x > 0 ? -1 : 1) * rng.range(0.2, 0.7) * wall, rng.range(mid - 0.2, mid + 0.3), b.zLo + 0.3))
+            target.y = max(target.y, b.floor(target.x, target.z))
             leg = .cruise
             legEffort = rng.range(0.45, 0.6)
             return
@@ -194,6 +198,7 @@ final class Fish {
         }
         if !b.nooks.isEmpty && rng.uni() < 0.2 {
             target = b.fit(b.nooks[rng.int(b.nooks.count)] + V3(rng.range(-0.1, 0.1), rng.range(-0.1, 0.1), 0))
+            target.y = max(target.y, b.floor(target.x, target.z))
             leg = .toRest
             legEffort = rng.range(0.35, 0.5)
             return

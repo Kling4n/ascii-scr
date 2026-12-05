@@ -302,7 +302,6 @@ final class StageControls: NSObject {
         fishSize.value = o.fishSize
         spread.value = o.fishSpread
         crabSize.value = o.crabSize
-        lowest.row.isHidden = kind == .aquarium
         enable()
     }
 
@@ -331,7 +330,7 @@ final class StageControls: NSObject {
             o.crab = crabBox.state == .on
             o.outline = legsMenu.indexOfSelectedItem == 0
             o.fishCount = countMenu.indexOfSelectedItem + 1
-            if kind != .aquarium { o.lowest = lowest.value }
+            o.lowest = lowest.value
             o.fishSize = fishSize.value
             o.fishSpread = spread.value
             o.crabSize = crabSize.value
