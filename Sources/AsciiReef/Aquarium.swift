@@ -430,9 +430,10 @@ final class Aquarium: Habitat {
         guard lane % 3 == 0 else { return (0, .zero) }
         let up = clamp01((p.y - y0) / (top - y0))
         let off = (p.x - lampAt.x) / (1.25 * wide)
-        let band = vnoise(Float(lane) * 0.05 + t * 0.02, 5.1)
+        let density = grid.density
+        let band = vnoise(Float(lane) * 0.05 / density + t * 0.02, 5.1)
         let inten = max(0, band - 0.45) / 0.55 * up * (0.45 + 0.55 * exp(-off * off))
-        guard inten > 0.04, hash01(lane, (r - Int(t * 1.1)) >> 2) < 0.5 else { return (0, .zero) }
+        guard inten > 0.04, hash01(lane, floorDiv(r - Int(t * 1.1 * density), max(Int((4 * density).rounded()), 1))) < 0.5 else { return (0, .zero) }
         return (ch("/"), V3(0.16, 0.36, 0.78) * (0.2 + 0.8 * inten))
     }
 

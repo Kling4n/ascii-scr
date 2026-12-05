@@ -10,6 +10,9 @@ final class StageView: NSView {
     private var last: CFTimeInterval = 0
     private var timer: Timer?
     var kind = SceneKind.reef { didSet { if kind != oldValue { scene = nil } } }
+    /// Told the width in pixels of a character at the default size, once it is known and when it changes.
+    var onBaseCell: ((Int) -> Void)?
+    private var baseCell = 0
 
     override init(frame: NSRect) {
         canvas = SurfaceCanvas(size: frame.size)
@@ -39,17 +42,22 @@ final class StageView: NSView {
     }
 
     private func frame() {
-        guard let canvas = canvas, let resized = canvas.layout() else { return }
+        guard let canvas = canvas, let resized = canvas.layout(charSize: Settings.charSize) else { return }
         let renderer = canvas.renderer
+        if renderer.baseW != baseCell {
+            baseCell = renderer.baseW
+            onBaseCell?(baseCell)
+        }
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows {
             scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                              seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind)
+                              seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density)
         }
         guard let scene = scene else { return }
         let now = CACurrentMediaTime()
         let dt = last == 0 ? 1.0 / 30 : now - last
         last = now
         scene.showHUD = Settings.hud
+        scene.fps = canvas.fps
         Settings.options(for: kind).apply(to: scene)
         scene.advance(Float(dt))
         scene.render()
@@ -63,7 +71,7 @@ final class Knob: NSObject {
     private let slider: NSSlider
     private let stepper = NSStepper()
     private let shown = NSTextField(labelWithString: "")
-    private let step: Double
+    private var step: Double
     private let format: (Float) -> String
     var onChange: (() -> Void)?
 
@@ -101,13 +109,26 @@ final class Knob: NSObject {
         }
     }
 
+    /// Another range and another step for the slider and the arrows; what it is set to stays.
+    func set(range: ClosedRange<Double>, step: Double) {
+        let now = slider.doubleValue
+        self.step = step
+        slider.minValue = range.lowerBound
+        slider.maxValue = range.upperBound
+        stepper.minValue = range.lowerBound
+        stepper.maxValue = range.upperBound
+        stepper.increment = step
+        slider.doubleValue = now
+        stepper.doubleValue = now
+    }
+
     var isEnabled: Bool {
         get { slider.isEnabled }
         set { slider.isEnabled = newValue; stepper.isEnabled = newValue }
     }
 
     @objc private func slid() { value = value; onChange?() }
-    @objc private func stepped() { value = Float(stepper.doubleValue); onChange?() }
+    @objc private func stepped() { value = Float(stepper.doubleValue); value = value; onChange?() }
 }
 
 /// The options in a column: what holds for the saver as a whole, then what
@@ -127,6 +148,8 @@ final class StageControls: NSObject {
     private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
     private let volume = Knob("Volume", 0...1, step: 0.01) { String(format: "%.0f%%", $0 * 100) }
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
+    private let charSize = Knob("Character size", Double(Settings.charSizes.lowerBound)...Double(Settings.charSizes.upperBound),
+                                step: 0.05) { String(format: "%.0f%%", $0 * 100) }
     private let sceneMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let shownTabs = NSSegmentedControl(labels: ["Reef", "Aquarium"], trackingMode: .selectOne, target: nil, action: nil)
     private let fishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
@@ -156,8 +179,22 @@ final class StageControls: NSObject {
             c.target = self
             c.action = #selector(changed)
         }
+        charSize.row.toolTip = "The size of the characters. Smaller characters draw the scene "
+            + "on a finer grid, with more columns and rows, and take more work; larger ones a coarser grid. "
+            + "Each step is one pixel of a character's width."
         for k in [volume, lowest, fishSize, spread, crabSize] {
             k.onChange = { [weak self] in self?.changed(nil) }
+        }
+        charSize.onChange = { [weak self] in
+            guard let self = self else { return }
+            Settings.charSize = self.charSize.value
+            self.onChange?()
+        }
+        // characters are a whole number of pixels wide: the slider stops at each width there is, from 2 pixels
+        // to twice the default, and nowhere between, so every stop is another grid and 100% is one of them
+        stage.onBaseCell = { [weak self] px in
+            let all = Settings.charSizes
+            self?.charSize.set(range: max(2 / Double(px), Double(all.lowerBound))...Double(all.upperBound), step: 1 / Double(px))
         }
 
         func row(_ title: String, _ control: NSView) -> NSStackView {
@@ -216,7 +253,7 @@ final class StageControls: NSObject {
             ])
         }
 
-        let stack = column([heading, musicBox, volume.row, hudBox, sceneRow, line(), shownRow, sceneBox, buttons],
+        let stack = column([heading, musicBox, volume.row, hudBox, charSize.row, sceneRow, line(), shownRow, sceneBox, buttons],
                            spacing: 12)
         stack.setCustomSpacing(6, after: shownRow)
         stack.edgeInsets = NSEdgeInsets(top: 18, left: 16, bottom: 18, right: 16)
@@ -244,6 +281,7 @@ final class StageControls: NSObject {
         musicBox.state = Settings.music ? .on : .off
         volume.value = Settings.volume
         hudBox.state = Settings.hud ? .on : .off
+        charSize.value = Settings.charSize
         let choice = Settings.scene
         sceneMenu.selectItem(at: SceneChoice.allCases.firstIndex(of: choice) ?? 2)
         if choice != .random || shownTabs.selectedSegment < 0 {

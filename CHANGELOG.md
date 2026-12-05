@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- New option, "Character size", for both scenes: from characters 2 by 4
+  pixels up to 200% of the default. Smaller characters draw the scene on a
+  finer grid, with more columns and rows: at 50% a 14-inch MacBook gets about
+  380 by 120 characters instead of 190 by 62. Larger ones draw it coarser.
+  The slider stops at each whole number of pixels a character can be wide.
+  The glow and the shafts of light are measured in characters, so they are
+  scaled to match and look the same at every size. At 100% the picture is
+  unchanged, and the status line keeps its size whatever the characters'.
+  Thanks to Pavel Pravosud (@rwz), who wrote it.
+- `reefctl set charsize=0.05..2`, and `reef-render --char-size`.
+- The status line ends with the frames drawn a second: 30 as long as the
+  picture keeps up.
+
 ## 1.2.0
 
 - "Options…" opens a window with a scene running in it and the options beside

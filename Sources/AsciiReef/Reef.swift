@@ -285,14 +285,17 @@ final class Reef: Habitat {
     /// What shows through where nothing was drawn: shafts of light.
     @inline(__always) private func background(_ c: Int, _ r: Int, _ time: Float) -> (UInt8, V3) {
         // light falls in slanted lanes; the dashes on a lane creep downwards
+        // (lanes stay 3 cells apart: smaller characters draw finer lanes, while
+        // the shafts they make keep their width, length and pace on screen)
         let lane = c + r
         if lane % 3 == 0 {
-            let band = vnoise(Float(lane) * 0.042 + time * 0.025, 3.7)
+            let density = grid.density
+            let band = vnoise(Float(lane) * 0.042 / density + time * 0.025, 3.7)
             var inten = max(0, band - 0.56) / 0.44
-            inten *= smooth(cam.cy + 8, cam.cy - 14, Float(r))
+            inten *= smooth(cam.cy + 8 * density, cam.cy - 14 * density, Float(r))
             if inten > 0.04 {
-                let shift = Int(time * 1.3)
-                if hash01(lane, (r - shift) >> 2) < 0.5 {
+                let shift = Int(time * 1.3 * density)
+                if hash01(lane, floorDiv(r - shift, max(Int((4 * density).rounded()), 1))) < 0.5 {
                     return (ch("/"), V3(0.30, 0.37, 0.52) * (0.22 + 0.7 * inten))
                 }
             }

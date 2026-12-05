@@ -106,8 +106,18 @@ is saved as you change it. The window can be resized and zoomed.
   so the volume can be set by ear; the small preview in System Settings stays
   silent either way.
 - **Volume.**
-- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
+- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995  30 fps`
   readout in the top left corner.
+- **Character size.** For both scenes, down to 2 by 4 pixels and up to 200%
+  of the default. Smaller characters draw the same scene on a finer grid: at
+  50% a 14-inch MacBook gets about 380 by 120 characters instead of 190 by 62,
+  and the fish and the anemone come out in finer detail. Larger ones draw it
+  coarser. A character is a whole number of pixels wide, so the slider stops
+  at each width there is and nowhere between: every stop is another grid, and
+  100% is one of them. The range is wide on purpose, to play with: at 2 by 4
+  pixels the characters are dots and the picture is all but a plain 3D one.
+  Smaller characters cost more CPU, about in step with the number of cells:
+  under a third of the default size the picture starts to drop frames.
 - **Screen saver.** The scene the screen saver shows: **Reef**, **Aquarium** or
   **Random**, one of the two picked each time the screen saver starts and for
   each display on its own. The default is Random.
@@ -193,7 +203,7 @@ get a different piece.
 | `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
 | `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
 | `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5 outline=off` | changes them; a running saver picks them up on the next frame |
+| `reefctl set music=off volume=0.4 hud=on lowest=0.5 outline=off charsize=0.6` | changes them; a running saver picks them up on the next frame |
 | `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
 | `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
 | `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |

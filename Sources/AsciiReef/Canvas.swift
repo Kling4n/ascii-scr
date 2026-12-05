@@ -17,6 +17,10 @@ final class SurfaceCanvas: NSView {
     private var surfaces: [IOSurface] = []
     private var targets: [MTLTexture] = []
     private var front = 0
+    /// frames shown a second, over the last half second; 0 until that is known
+    private(set) var fps: Float = 0
+    private var shown = 0
+    private var since: CFTimeInterval = 0
 
     init?(size: NSSize) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -34,7 +38,7 @@ final class SurfaceCanvas: NSView {
 
     /// Fits the grid of the renderer to the view: true when the grid has
     /// changed, nil while there is nothing to draw into.
-    func layout() -> Bool? {
+    func layout(charSize: Float = 1) -> Bool? {
         let pixels = convertToBacking(bounds).size
         let w = Int(pixels.width.rounded()), h = Int(pixels.height.rounded())
         guard w >= 16, h >= 16 else { return nil }
@@ -42,7 +46,7 @@ final class SurfaceCanvas: NSView {
             guard makeTargets(width: w, height: h) else { return nil }
         }
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-        return renderer.layout(pixels: CGSize(width: w, height: h), scale: scale)
+        return renderer.layout(pixels: CGSize(width: w, height: h), scale: scale, charSize: CGFloat(charSize))
     }
 
     /// Two surfaces the size of the view in pixels: one on screen, one to
@@ -89,6 +93,16 @@ final class SurfaceCanvas: NSView {
         CATransaction.setDisableActions(true)
         layer?.contents = surfaces[front]
         CATransaction.commit()
+        shown += 1
+        let now = CACurrentMediaTime()
+        if since == 0 || now - since > 3 {
+            since = now
+            shown = 0
+        } else if now - since >= 0.5 {
+            fps = Float(shown) / Float(now - since)
+            since = now
+            shown = 0
+        }
         return true
     }
 
@@ -96,5 +110,7 @@ final class SurfaceCanvas: NSView {
         surfaces = []
         targets = []
         layer?.contents = nil
+        fps = 0
+        since = 0
     }
 }

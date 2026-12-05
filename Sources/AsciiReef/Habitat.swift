@@ -12,6 +12,9 @@ struct Grid {
     let cols: Int
     let rows: Int
     let cellAspect: Float
+    /// Cells along a line for each one at the default character size (see `ReefRenderer.density`).
+    /// What a place measures in cells takes this many times more of them, to look the same.
+    var density: Float = 1
 
     /// width over height of the whole picture
     var aspect: Float { Float(cols) / (Float(rows) * cellAspect) }

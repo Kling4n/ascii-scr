@@ -14,6 +14,7 @@ public final class AsciiReefView: ScreenSaverView {
     private var musicDeadline: CFTimeInterval = 0
     private var stopped = false
     private var showHUD = true
+    private var charSize: Float = 1
     private var options = Settings.options(for: .reef)
     private var choice = SceneChoice.random
     private var kind = SceneKind.reef
@@ -117,6 +118,7 @@ public final class AsciiReefView: ScreenSaverView {
 
     private func readOptions() {
         showHUD = Settings.hud
+        charSize = Settings.charSize
         choice = Settings.scene
         // `make reef` and `make aquarium` ask for a scene by name
         if let asked = ProcessInfo.processInfo.environment["ASCII_REEF_SCENE"].flatMap(SceneChoice.init) { choice = asked }
@@ -232,13 +234,13 @@ public final class AsciiReefView: ScreenSaverView {
 
         // a new scene when the grid changes, and now and then on a very long
         // run, before its clock loses precision
-        guard let resized = canvas.layout() else { return }
+        guard let resized = canvas.layout(charSize: charSize) else { return }
         let renderer = canvas.renderer
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows
             || scene?.kind != kind || (scene?.time ?? 0) > 6 * 3600 {
             scene = ReefScene(
                 cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind)
+                seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density)
             log.info("scene: \(self.kind.rawValue, privacy: .public)")
         }
         guard let scene = scene else { return }
@@ -247,6 +249,7 @@ public final class AsciiReefView: ScreenSaverView {
         let dt = lastFrame == 0 ? 1.0 / 30.0 : now - lastFrame
         lastFrame = now
         scene.showHUD = showHUD && !isThumbnail
+        scene.fps = canvas.fps
         options.apply(to: scene)
         scene.advance(Float(dt))
         scene.render()

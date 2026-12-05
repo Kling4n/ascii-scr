@@ -1,7 +1,7 @@
 // Renders frames of the scene off screen: a PNG to look at, or plain text.
 //
 //   reef-render [--size 1512x982] [--scale 2] [--times 5,12,30] [--seed 7]
-//               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab]
+//               [--out frame.png] [--text] [--no-hud] [--lowest 0] [--no-fish] [--no-crab] [--char-size 1]
 //               [--outlined] [--still]       the crab's legs outlined and filled, not strokes; the crab without its restless fits
 //               [--scene reef|aquarium]      which scene; [--crab-only] the crab close up on bare sand
 //   reef-render --size 1920x1080 --scale 1 --video 2,30,30 | ffmpeg -f rawvideo -pix_fmt bgra ...
@@ -19,6 +19,7 @@ var out = "frame.png"
 var asText = false
 var hud = true
 var lowest: Float = 0
+var charSize: CGFloat = 1
 var debug = false
 var showFish = true, showCrab = true
 var kind = SceneKind.reef
@@ -41,6 +42,7 @@ while !args.isEmpty {
     case "--text": asText = true
     case "--no-hud": hud = false
     case "--lowest": lowest = Float(value()) ?? 0
+    case "--char-size": charSize = CGFloat(Double(value()) ?? 1)
     case "--debug": debug = true
     case "--no-fish": showFish = false
     case "--no-crab": showCrab = false
@@ -69,8 +71,9 @@ else {
 }
 
 let pw = Int(CGFloat(width) * scale), ph = Int(CGFloat(height) * scale)
-renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale)
-let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed, kind: kind)
+renderer.layout(pixels: CGSize(width: pw, height: ph), scale: scale, charSize: charSize)
+let scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect, seed: seed, kind: kind,
+                      density: renderer.density)
 scene.crab.outlinedLegs = outline
 scene.crab.lively = fidget
 scene.showHUD = hud
