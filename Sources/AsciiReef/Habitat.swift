@@ -3,12 +3,8 @@ import simd
 
 enum SceneKind: String, CaseIterable {
     case reef, aquarium
-    /// the aquarium drawn the way the reef is: characters on dark water and nothing behind them
-    case aquarium2
     /// bare sand and the crab close up, to look at it
     case stage
-
-    var isTank: Bool { self == .aquarium || self == .aquarium2 }
 }
 
 /// The character grid a scene is drawn into.

@@ -3,10 +3,12 @@
 ## 1.2.0
 
 - A second scene, the aquarium: a small sea-water tank seen through its front
-  glass, in deep blue water, with the crab large in it. Sand banked up to the
+  glass, drawn the way the reef is: characters on dark water and nothing
+  behind them, with the crab large in it. Sand banked up to the
   back, smooth stones, sea grass that sways and gives way when the crab walks
-  through it, a column of air bubbles that break the surface, light from the
-  lamp rippling over the sand. Outside the glass it is dark.
+  through it, a column of air bubbles that break the surface. The lamp's light
+  comes down through the water in slanted lanes of dashes, and its net on the
+  sand is made of grains. Outside the glass it is dark.
 - The crab goes between the places it likes: the sand by the front glass, a
   flat stone it climbs onto, a corner at the back. With nobody else in the
   tank it still puts its claws up and snaps them now and then.
@@ -14,17 +16,14 @@
   the fish comes close, lets out a few bubbles and opens again slowly.
 - The fish can share the tank, at about half its size on the reef. It swims
   the length of it, rests by the grass, looks at the crab and at you.
-- Aquarium v2 is the same tank drawn the way the reef is: characters on dark
-  water and nothing behind them. The water is lanes of dashes where the
-  lamp's light comes down, the net of light on the sand is made of grains.
-- New options: "Scene" chooses Reef, Aquarium, Aquarium v2 or Random (the
-  default: one of the three each time the screen saver starts, for each
+- New options: "Scene" chooses Reef, Aquarium or Random (the
+  default: one of the two each time the screen saver starts, for each
   display on its own).
   Who lives where is set per scene: "Fish" and "Crab" for the reef as before,
-  "Crab" and "Fish" for the aquarium, v2 too (the fish is off there by default).
+  "Crab" and "Fish" for the aquarium (the fish is off there by default).
 - The eye sways a little in front of the tank, and what is behind the glass
   slides the way things do behind a window.
-- `make reef`, `make aquarium` and `make aquarium2` open a scene by name in a window;
+- `make reef` and `make aquarium` open a scene by name in a window;
   `reef-render` has `--scene`, `reef-host` has `--scene`, and `reefctl set`
   takes `scene=`, `tankfish=` and `tankcrab=`.
 

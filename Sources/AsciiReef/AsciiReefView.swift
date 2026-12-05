@@ -137,7 +137,7 @@ public final class AsciiReefView: ScreenSaverView {
         return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.loginwindow"
     }
 
-    private static func anyScene() -> SceneKind { [.reef, .aquarium, .aquarium2].randomElement() ?? .reef }
+    private static func anyScene() -> SceneKind { Bool.random() ? .reef : .aquarium }
 
     private func readOptions() {
         showHUD = Settings.hud
@@ -148,12 +148,11 @@ public final class AsciiReefView: ScreenSaverView {
         switch choice {
         case .reef: kind = .reef
         case .aquarium: kind = .aquarium
-        case .aquarium2: kind = .aquarium2
         case .random: kind = drawn
         }
-        showFish = kind.isTank ? Settings.tankFish : Settings.fish
-        showCrab = kind.isTank ? Settings.tankCrab : Settings.crab
-        outline = kind.isTank ? Settings.tankOutline : Settings.outline
+        showFish = kind == .aquarium ? Settings.tankFish : Settings.fish
+        showCrab = kind == .aquarium ? Settings.tankCrab : Settings.crab
+        outline = kind == .aquarium ? Settings.tankOutline : Settings.outline
     }
 
     private func startMusicIfWanted() {

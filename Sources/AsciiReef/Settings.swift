@@ -11,9 +11,9 @@ private let settingsLog = Logger(subsystem: "com.a0s.AsciiReef", category: "opti
 /// preferences it gets there come up empty whatever was written to them, so
 /// "Play ambient music" was never seen as off. A file in Application Support
 /// is something both the options sheet and the saver itself can read back.
-/// Which scene the saver shows: one of them every time, or any at random.
+/// Which scene the saver shows: one of them every time, or either at random.
 enum SceneChoice: String, CaseIterable {
-    case reef, aquarium, aquarium2, random
+    case reef, aquarium, random
 }
 
 enum Settings {
@@ -230,8 +230,8 @@ final class SettingsSheet: NSObject {
             box.target = self
             box.action = #selector(changed)
         }
-        sceneMenu.addItems(withTitles: ["Reef", "Aquarium", "Aquarium v2", "Random"])
-        sceneMenu.toolTip = "The reef with the anemone, the aquarium, the aquarium in characters alone (v2), or one of the three picked each time the screen saver starts."
+        sceneMenu.addItems(withTitles: ["Reef", "Aquarium", "Random"])
+        sceneMenu.toolTip = "The reef with the anemone, the aquarium, or one of the two picked each time the screen saver starts."
         for menu in [legsMenu, tankLegsMenu] {
             menu.addItems(withTitles: ["Outlined", "Strokes"])
             menu.toolTip = "How the crab's legs are drawn: with an outline and a filling, like its claws, "
@@ -336,7 +336,7 @@ final class SettingsSheet: NSObject {
         hudBox.state = Settings.hud ? .on : .off
         slider.floatValue = Settings.volume
         lowestSlider.floatValue = Settings.lowest
-        sceneMenu.selectItem(at: SceneChoice.allCases.firstIndex(of: Settings.scene) ?? 3)
+        sceneMenu.selectItem(at: SceneChoice.allCases.firstIndex(of: Settings.scene) ?? 2)
         fishBox.state = Settings.fish ? .on : .off
         crabBox.state = Settings.crab ? .on : .off
         tankFishBox.state = Settings.tankFish ? .on : .off

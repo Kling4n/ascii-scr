@@ -15,9 +15,8 @@ final class Aquarium: Habitat {
     let fishSize: Float = 0.52
     /// clear water: only the far end of the tank is a little dimmer
     var hazeFrom: Float { eyeAway + 1.4 }
-    let water: (top: V3, deep: V3)
     /// everything is said in characters on dark water, as on the reef: no light behind them
-    private let plain: Bool
+    let water = (top: V3(0.006, 0.016, 0.044), deep: V3(0.002, 0.005, 0.014))
 
     static let stoneRamp: [UInt8] = Array(".:;=+*#".utf8)
 
@@ -54,10 +53,8 @@ final class Aquarium: Habitat {
     private var marks: [(c: Int, r: Int, z: Float, g: UInt8, color: V3)] = []
     private var gust: Float = 0
 
-    init(grid: Grid, seed: UInt64, rng: inout RNG, plain: Bool = false) {
+    init(grid: Grid, seed: UInt64, rng: inout RNG) {
         self.grid = grid
-        self.plain = plain
-        water = plain ? (V3(0.006, 0.016, 0.044), V3(0.002, 0.005, 0.014)) : (V3(0.0, 0.012, 0.045), V3(0.0, 0.006, 0.024))
         // the front glass fills the picture: a wide screen gets a long tank, a tall one a deep column of water
         let aspect = grid.aspect
         visH = aspect >= 1.2 ? 1.15 : 1.5 / aspect
@@ -365,29 +362,17 @@ final class Aquarium: Habitat {
         let p = buf.par[i]
         let x = p.x
         switch buf.mat[i] {
-        case Mat.wall where plain:
+        case Mat.wall:
             (buf.glyph[i], buf.color[i]) = shafts(c, r, p, t)
             return false
 
         case Mat.sand:
-            // coral sand: grains close together by the glass and thinning out to the back, lit by the net of light
+            // coral sand: grains close together by the glass and thinning out to the back
             let lit = shade(x, p.z) * nook(x, p.z) * lamp(x, p.z)
             let light = caustic(x, p.z, t) * lit
             let grain = hash01(c, r)
             let near = smooth(zB, zF, p.z)
-            if plain {
-                (buf.glyph[i], buf.color[i]) = plainSand(light: light, lit: lit, grain: grain, near: near, at: p, depth: buf.depth[i])
-                return false
-            }
-            if grain > 0.2 + 0.2 * near + 0.2 * light {
-                buf.glyph[i] = 0
-                buf.color[i] = .zero
-                return false
-            }
-            let tone = 0.55 + 0.45 * vnoise(x * 2.3 + 11, p.z * 2.3)
-            let b = (0.34 + 0.7 * light) * tone * lit * (0.6 + 0.4 * fog(buf.depth[i])) * smooth(zB - 0.1, zB + 0.9, p.z)
-            buf.glyph[i] = grain < 0.07 ? ch(":") : (grain < 0.16 ? ch(",") : ch("."))
-            buf.color[i] = lerp(rgb(214, 196, 170), rgb(226, 250, 250), min(light * 1.2, 1)) * min(b, 1)
+            (buf.glyph[i], buf.color[i]) = sand(light: light, lit: lit, grain: grain, near: near, at: p, depth: buf.depth[i])
             return false
 
         case Mat.stone:
@@ -424,9 +409,9 @@ final class Aquarium: Habitat {
         }
     }
 
-    /// The sand with nothing behind its characters: the net of light is drawn in them, close-set and
-    /// bright along its threads, a thin scatter of dim grains between.
-    private func plainSand(light: Float, lit: Float, grain: Float, near: Float, at p: V3, depth: Float) -> (UInt8, V3) {
+    /// The net of light on the sand is drawn in its characters: close-set and bright along its threads,
+    /// a thin scatter of dim grains between.
+    private func sand(light: Float, lit: Float, grain: Float, near: Float, at p: V3, depth: Float) -> (UInt8, V3) {
         let fade = (0.6 + 0.4 * fog(depth)) * smooth(zB - 0.1, zB + 0.9, p.z)
         let tone = 0.55 + 0.45 * vnoise(p.x * 2.3 + 11, p.z * 2.3)
         let thread = smooth(0.18, 0.6, light)
@@ -451,33 +436,12 @@ final class Aquarium: Habitat {
         return (ch("/"), V3(0.16, 0.36, 0.78) * (0.2 + 0.8 * inten))
     }
 
-    /// The light on the glass and the sand, and behind whoever lives here.
+    /// Whoever lives here, lit by the lamp; then the bubbles and the silt.
     func finish(_ buf: CellBuffer, backdrop: inout [V3], t: Float) {
         let cols = grid.cols, rows = grid.rows
-        let deepBlue = V3(0.0, 0.035, 0.17), highBlue = V3(0.02, 0.2, 0.52)
         for r in 0..<rows {
             for c in 0..<cols {
                 let i = r * cols + c
-                let p = buf.par[i]
-                let x = p.x
-                var light = V3.zero
-                switch buf.mat[i] {
-                case Mat.wall:
-                    let up = clamp01((p.y - y0) / (top - y0))
-                    // calm water going off into the deep: no pattern on it
-                    light = lerp(deepBlue, highBlue, up * up)
-                    // brightest behind the middle of the tank, dark towards its ends
-                    let off = (x - lampAt.x) / (1.25 * wide)
-                    light *= 0.7 + 0.4 * exp(-off * off)
-                case Mat.sand:
-                    let l = caustic(x, p.z, t)
-                    light = (V3(0.03, 0.055, 0.1) + V3(0.07, 0.12, 0.13) * l) * (shade(x, p.z) * nook(x, p.z) * lamp(x, p.z))
-                    // far back the sand goes off into the blue: no line where the tank ends
-                    light = lerp(light, deepBlue * 0.75, smooth(zB + 1.0, zB, p.z))
-                default:
-                    break
-                }
-                if !plain { backdrop[i] = light }
                 // what stands in the tank: lit by the lamp where it stands, and paler and bluer the further back it is
                 let m = buf.mat[i]
                 if m != Mat.wall && m != Mat.sand && m != Mat.empty && buf.glyph[i] != 0 {
@@ -490,14 +454,6 @@ final class Aquarium: Habitat {
                     col = lerp(col, V3(0.3, 0.62, 0.95) * (0.2 + grey), 0.38 * far)
                     buf.color[i] = col
                 }
-            }
-        }
-        // silt and fins are thin: the light behind them is the light beside them
-        for r in 0..<rows {
-            var last = V3.zero
-            for c in 0..<cols {
-                let i = r * cols + c
-                if buf.mat[i] == Mat.direct { backdrop[i] = last } else { last = backdrop[i] }
             }
         }
         for m in marks where m.c >= 0 && m.r >= 0 && m.c < cols && m.r < rows {
