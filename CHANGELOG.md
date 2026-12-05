@@ -12,6 +12,10 @@
   unchanged, and the status line keeps its size whatever the characters'.
   Thanks to Pavel Pravosud (@rwz), who wrote it.
 - `reefctl set charsize=0.05..2`, and `reef-render --char-size`.
+- The fish and the crab no longer begin at the same place every time: the
+  crab is set down at one of the places it goes to, each fish anywhere in its
+  water, facing any way. `reef-render` keeps the fixed start, for pictures
+  that can be made again; `--scatter` gives it what the saver does.
 - The status line ends with the frames drawn a second: 30 as long as the
   picture keeps up.
 

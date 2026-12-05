@@ -290,6 +290,25 @@ final class Fish {
         legEffort = rest ? rng.range(0.35, 0.5) : rng.range(0.42, 0.85)
     }
 
+    /// Put anywhere in its water, heading one way or the other, with any of the things it does next.
+    func scatter(_ rng: inout RNG, bounds b: SwimBounds) {
+        func somewhere() -> V3 {
+            let w = b.wall ?? b.halfW
+            let p = b.fit(V3(rng.range(-w, w), 0, rng.range(b.zLo, b.zHi)))
+            return b.level(V3(p.x, b.ceiling(p.z), p.z), rng.uni())
+        }
+        pos = somewhere()
+        target = somewhere()
+        yaw = wrapAngle((target.x > pos.x ? 0 : .pi) + rng.range(-0.5, 0.5))
+        F = V3(cos(yaw), 0, sin(yaw))
+        S = simd_cross(F, U)
+        phase = rng.range(0, TAU)
+        // the look through the glass is not always the first thing it does
+        legCount = rng.int(2)
+        sinceApproach = rng.int(5)
+        sinceCrab = rng.int(8)
+    }
+
     /// Where to hang to look at the crab: off to one side, nose just over it.
     private func beside(_ c: V3) -> V3 {
         let k = size / 1.2

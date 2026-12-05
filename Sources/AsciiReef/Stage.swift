@@ -50,7 +50,8 @@ final class StageView: NSView {
         }
         if resized || scene == nil || scene?.cols != renderer.cols || scene?.rows != renderer.rows {
             scene = ReefScene(cols: renderer.cols, rows: renderer.rows, cellAspect: renderer.cellAspect,
-                              seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density)
+                              seed: UInt64.random(in: 1...UInt64.max >> 1), kind: kind, density: renderer.density,
+                              scattered: true)
         }
         guard let scene = scene else { return }
         let now = CACurrentMediaTime()

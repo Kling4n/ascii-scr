@@ -250,6 +250,30 @@ final class Crab: Mover {
         for i in legs.indices { legs[i].foot = home(legs[i], g) }
     }
 
+    /// Put down at one of the places it goes to, facing any way, with not long to stay there.
+    func scatter(_ rng: inout RNG, ground g: CrabGround) {
+        guard g.stage == nil else { return }
+        // each errand is picked from where the last one ended: a few of them reach every place
+        for k in 0..<12 {
+            pickErrand(&rng, g)
+            let open = !inAnemone && !g.posts.contains { simd_length(V3(target.x - $0.x, 0, target.z - $0.z)) < 0.5 }
+            if open { pos = V3(target.x, pos.y, target.z) }
+            if open && k >= 2 { break }
+        }
+        inAnemone = false
+        target = pos
+        yaw = rng.range(-.pi, .pi)
+        pos.y = g.height(pos.x, pos.z) + Crab.stance * W
+        bodyY = pos.y
+        for i in legs.indices {
+            legs[i].foot = home(legs[i], g)
+            legs[i].from = legs[i].foot
+        }
+        arrive(&rng, g)
+        restYaw = yaw
+        busyLeft = rng.range(2, 30)
+    }
+
     /// Grown or shrunk where it stands: the feet go down on the sand where the new legs reach, the shell at its height over them.
     func resize(_ w: Float, ground g: CrabGround) {
         guard w != W else { return }
