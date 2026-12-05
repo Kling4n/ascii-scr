@@ -17,6 +17,10 @@ final class SurfaceCanvas: NSView {
     private var surfaces: [IOSurface] = []
     private var targets: [MTLTexture] = []
     private var front = 0
+    /// frames shown a second, over the last half second; 0 until that is known
+    private(set) var fps: Float = 0
+    private var shown = 0
+    private var since: CFTimeInterval = 0
 
     init?(size: NSSize) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -89,6 +93,16 @@ final class SurfaceCanvas: NSView {
         CATransaction.setDisableActions(true)
         layer?.contents = surfaces[front]
         CATransaction.commit()
+        shown += 1
+        let now = CACurrentMediaTime()
+        if since == 0 || now - since > 3 {
+            since = now
+            shown = 0
+        } else if now - since >= 0.5 {
+            fps = Float(shown) / Float(now - since)
+            since = now
+            shown = 0
+        }
         return true
     }
 
@@ -96,5 +110,7 @@ final class SurfaceCanvas: NSView {
         surfaces = []
         targets = []
         layer?.contents = nil
+        fps = 0
+        since = 0
     }
 }

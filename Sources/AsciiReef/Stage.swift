@@ -57,6 +57,7 @@ final class StageView: NSView {
         let dt = last == 0 ? 1.0 / 30 : now - last
         last = now
         scene.showHUD = Settings.hud
+        scene.fps = canvas.fps
         Settings.options(for: kind).apply(to: scene)
         scene.advance(Float(dt))
         scene.render()

@@ -249,6 +249,7 @@ public final class AsciiReefView: ScreenSaverView {
         let dt = lastFrame == 0 ? 1.0 / 30.0 : now - lastFrame
         lastFrame = now
         scene.showHUD = showHUD && !isThumbnail
+        scene.fps = canvas.fps
         options.apply(to: scene)
         scene.advance(Float(dt))
         scene.render()

@@ -106,7 +106,7 @@ is saved as you change it. The window can be resized and zoomed.
   so the volume can be set by ear; the small preview in System Settings stays
   silent either way.
 - **Volume.**
-- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995`
+- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995  30 fps`
   readout in the top left corner.
 - **Character size.** For both scenes, down to 2 by 4 pixels and up to 200%
   of the default. Smaller characters draw the same scene on a finer grid: at

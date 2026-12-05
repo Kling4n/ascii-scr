@@ -27,6 +27,8 @@ final class ReefScene {
     /// how far the fish of a school are from one size, 0...1 either way
     var fishSpread: Float = 0 { didSet { sizeFish() } }
     var crabScale: Float = 1 { didSet { crab.resize(Crab.baseW * crabScale, ground: place.ground) } }
+    /// frames a second as whoever shows the scene counts them, for the status line; 0 leaves it out
+    var fps: Float = 0
     /// shown in place of the status line
     var hudText: String?
     /// Set to keep a list of what could be heard, for putting sound to a recording: when, what,
@@ -355,7 +357,7 @@ final class ReefScene {
         guard rows > 24, cols > 60 else { return }
         let text = hudText ?? (showFish
             ? String(format: "tail %.1f Hz   speed %.2f   chars %d", fish.hz, fish.speed, charCount)
-            : "chars \(charCount)")
+            : "chars \(charCount)") + (fps > 0 ? String(format: "   %.0f fps", fps) : "")
         let row = 2
         var col = 4
         let tint = V3(0.50, 0.55, 0.63)
