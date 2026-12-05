@@ -140,7 +140,6 @@ public final class AsciiReefView: ScreenSaverView {
     private func readOptions() {
         showHUD = Settings.hud
         lowest = Settings.lowest
-        outline = Settings.outline
         choice = Settings.scene
         // `make reef` and `make aquarium` ask for a scene by name
         if let asked = ProcessInfo.processInfo.environment["ASCII_REEF_SCENE"].flatMap(SceneChoice.init) { choice = asked }
@@ -151,6 +150,7 @@ public final class AsciiReefView: ScreenSaverView {
         }
         showFish = kind == .aquarium ? Settings.tankFish : Settings.fish
         showCrab = kind == .aquarium ? Settings.tankCrab : Settings.crab
+        outline = kind == .aquarium ? Settings.tankOutline : Settings.outline
     }
 
     private func startMusicIfWanted() {

@@ -115,9 +115,9 @@ The **Options…** button in System Settings has these controls:
   1.0 it stays near the top of its range, about as in 1.0.3. The default is 0.0.
 - **Aquarium: Crab** and **Fish.** Who lives in the tank. The crab is on by
   default, the fish is off: turn it on and a small clownfish shares the tank.
-- **Crab's legs.** How the crab's legs are drawn: **Strokes**, as lines that run
-  along them, or **Outlined**, with an outline and a filling like its claws.
-  The default is Strokes.
+- **Reef** and **Aquarium: Crab's legs.** How the crab's legs are drawn in that
+  scene: **Strokes**, as lines that run along them, or **Outlined**, with an
+  outline and a filling like its claws. The default is Strokes.
 
 ## How it works
 

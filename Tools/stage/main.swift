@@ -3,6 +3,7 @@
 //   reef-stage       the options start as the screen saver has them; nothing is saved back
 
 import AppKit
+import AVFoundation
 import MetalKit
 
 final class StageView: MTKView, MTKViewDelegate {
@@ -45,6 +46,7 @@ struct Options {
     var fish: Bool
     var crab: Bool
     var lowest: Float = 0
+    var outline = false
     var fishCount = 1
     /// next to the size the scene gives them: -0.95...2
     var fishSize: Float = 0
@@ -106,25 +108,48 @@ final class Knob: NSObject {
     @objc private func stepped() { value = Float(stepper.doubleValue); onChange?() }
 }
 
+/// The ambient loop, from the file in Resources: there is no bundle to look it up in.
+final class Sound {
+    private let player: AVAudioPlayer? = {
+        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        let url = exe.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/ambient.m4a")
+        let p = try? AVAudioPlayer(contentsOf: url)
+        p?.numberOfLoops = -1
+        return p
+    }()
+
+    func set(on: Bool, volume: Float) {
+        guard let p = player else { return }
+        if on && !p.isPlaying {
+            p.volume = 0
+            p.play()
+        }
+        if on { p.setVolume(volume, fadeDuration: 0.3) } else if p.isPlaying { p.pause() }
+    }
+}
+
 final class Panel: NSObject {
     let view: NSView
     private let stage: StageView
-    private var reef = Options(fish: Settings.fish, crab: Settings.crab, lowest: Settings.lowest)
-    private var tank = Options(fish: Settings.tankFish, crab: Settings.tankCrab)
+    private let sound = Sound()
+    private var reef = Options(fish: Settings.fish, crab: Settings.crab, lowest: Settings.lowest, outline: Settings.outline)
+    private var tank = Options(fish: Settings.tankFish, crab: Settings.tankCrab, outline: Settings.tankOutline)
     private var hud = Settings.hud
-    private var outline = Settings.outline
 
-    private let sceneMenu = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let musicBox = NSButton(checkboxWithTitle: "Play ambient music", target: nil, action: nil)
+    private let volume = Knob("Volume", 0...1, step: 0.01) { String(format: "%.0f%%", $0 * 100) }
     private let hudBox = NSButton(checkboxWithTitle: "Show the status line", target: nil, action: nil)
-    private let legsMenu = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let sceneMenu = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let sceneBox = NSBox()
     private let fishBox = NSButton(checkboxWithTitle: "Fish", target: nil, action: nil)
-    private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
     private let countMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let lowest = Knob("Fish's lowest", 0...1, step: 0.01) { String(format: "%.2f", $0) }
     private let fishSize = Knob("Fish size", -0.95...2, step: 0.001) { String(format: "%+.1f%%", $0 * 100) }
     private let spread = Knob("Size spread", 0...0.5, step: 0.001) { String(format: "±%.1f%%", $0 * 100) }
+    private let crabBox = NSButton(checkboxWithTitle: "Crab", target: nil, action: nil)
+    private let legsMenu = NSPopUpButton(frame: .zero, pullsDown: false)
     private let crabSize = Knob("Crab size", -0.95...2, step: 0.001) { String(format: "%+.1f%%", $0 * 100) }
-    private var countRow = NSView()
 
     init(stage: StageView, width: CGFloat) {
         self.stage = stage
@@ -135,13 +160,16 @@ final class Panel: NSObject {
         sceneMenu.selectItem(at: Settings.scene == .aquarium ? 1 : 0)
         legsMenu.addItems(withTitles: ["Outlined", "Strokes"])
         countMenu.addItems(withTitles: (1...5).map(String.init))
-        for c in [sceneMenu, legsMenu, hudBox, fishBox, crabBox, countMenu] as [NSControl] {
+        for c in [musicBox, hudBox, sceneMenu, fishBox, countMenu, crabBox, legsMenu] as [NSControl] {
             c.target = self
             c.action = #selector(changed)
         }
-        for k in [lowest, fishSize, spread, crabSize] {
+        for k in [volume, lowest, fishSize, spread, crabSize] {
             k.onChange = { [weak self] in self?.changed(nil) }
         }
+        musicBox.state = Settings.music ? .on : .off
+        volume.value = Settings.volume
+        hudBox.state = hud ? .on : .off
 
         func row(_ title: String, _ control: NSView) -> NSStackView {
             let l = NSTextField(labelWithString: title)
@@ -151,23 +179,41 @@ final class Panel: NSObject {
             r.spacing = 8
             return r
         }
+        func column(_ views: [NSView], spacing: CGFloat) -> NSStackView {
+            let s = NSStackView(views: views)
+            s.orientation = .vertical
+            s.alignment = .leading
+            s.spacing = spacing
+            return s
+        }
         let heading = NSTextField(labelWithString: "ASCII Reef")
         heading.font = .boldSystemFont(ofSize: 14)
         let sceneRow = row("Scene", sceneMenu)
+        let countRow = row("How many", countMenu)
         let legsRow = row("Crab's legs", legsMenu)
-        countRow = row("How many", countMenu)
         let reset = NSButton(title: "Sizes to 0%", target: self, action: #selector(resetSizes))
         reset.bezelStyle = .rounded
         let again = NSButton(title: "Start over", target: self, action: #selector(restart))
         again.bezelStyle = .rounded
-        let buttons = NSStackView(views: [reset, again])
 
-        let stack = NSStackView(views: [heading, sceneRow, hudBox, legsRow, separator(),
-                                        fishBox, countRow, lowest.row, fishSize.row, spread.row,
-                                        crabBox, crabSize.row, separator(), buttons])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 12
+        // what the scene picked has of its own, and changes when the scene does
+        let inner = column([fishBox, countRow, lowest.row, fishSize.row, spread.row, line(),
+                            crabBox, legsRow, crabSize.row, line(), reset], spacing: 10)
+        inner.translatesAutoresizingMaskIntoConstraints = false
+        sceneBox.titleFont = .boldSystemFont(ofSize: NSFont.smallSystemFontSize)
+        sceneBox.contentViewMargins = NSSize(width: 10, height: 10)
+        sceneBox.contentView?.addSubview(inner)
+        if let host = sceneBox.contentView {
+            NSLayoutConstraint.activate([
+                inner.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                inner.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                inner.topAnchor.constraint(equalTo: host.topAnchor),
+                inner.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            ])
+        }
+
+        let stack = column([heading, musicBox, volume.row, hudBox, line(), sceneRow, sceneBox, again], spacing: 12)
+        stack.setCustomSpacing(6, after: sceneRow)
         stack.edgeInsets = NSEdgeInsets(top: 18, left: 16, bottom: 18, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
@@ -176,17 +222,20 @@ final class Panel: NSObject {
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: view.topAnchor),
         ])
-        for r in [lowest.row, fishSize.row, spread.row, crabSize.row, sceneRow, legsRow] {
+        for r in [volume.row, sceneRow, sceneBox] {
             r.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -32).isActive = true
+        }
+        for r in inner.arrangedSubviews where r is NSStackView || r is NSBox {
+            r.widthAnchor.constraint(equalTo: inner.widthAnchor).isActive = true
         }
         stage.apply = { [weak self] in self?.apply(to: $0) }
         load()
+        sound.set(on: musicBox.state == .on, volume: volume.value)
     }
 
-    private func separator() -> NSView {
+    private func line() -> NSView {
         let b = NSBox()
         b.boxType = .separator
-        b.widthAnchor.constraint(equalToConstant: view.frame.width - 32).isActive = true
         return b
     }
 
@@ -196,11 +245,11 @@ final class Panel: NSObject {
     private func load() {
         let o = isTank ? tank : reef
         stage.kind = isTank ? .aquarium : .reef
-        hudBox.state = hud ? .on : .off
-        legsMenu.selectItem(at: outline ? 0 : 1)
+        sceneBox.title = isTank ? "Aquarium" : "Reef"
         fishBox.state = o.fish ? .on : .off
         crabBox.state = o.crab ? .on : .off
         countMenu.selectItem(at: o.fishCount - 1)
+        legsMenu.selectItem(at: o.outline ? 0 : 1)
         lowest.value = o.lowest
         fishSize.value = o.fishSize
         spread.value = o.fishSpread
@@ -211,6 +260,7 @@ final class Panel: NSObject {
 
     private func enable() {
         let o = isTank ? tank : reef
+        volume.isEnabled = musicBox.state == .on
         for k in [lowest, fishSize, spread] { k.isEnabled = o.fish }
         countMenu.isEnabled = o.fish
         spread.isEnabled = o.fish && o.fishCount > 1
@@ -221,10 +271,11 @@ final class Panel: NSObject {
     @objc private func changed(_ sender: NSControl?) {
         if sender === sceneMenu { load(); return }
         hud = hudBox.state == .on
-        outline = legsMenu.indexOfSelectedItem == 0
+        sound.set(on: musicBox.state == .on, volume: volume.value)
         var o = isTank ? tank : reef
         o.fish = fishBox.state == .on
         o.crab = crabBox.state == .on
+        o.outline = legsMenu.indexOfSelectedItem == 0
         o.fishCount = countMenu.indexOfSelectedItem + 1
         o.lowest = lowest.value
         o.fishSize = fishSize.value
@@ -253,7 +304,7 @@ final class Panel: NSObject {
         scene.lowest = o.lowest
         scene.showFish = o.fish
         scene.showCrab = o.crab
-        scene.crab.outlinedLegs = outline
+        scene.crab.outlinedLegs = o.outline
         scene.fishCount = o.fishCount
         scene.fishScale = 1 + o.fishSize
         scene.fishSpread = o.fishSpread
