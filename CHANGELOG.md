@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - New option, "Character size", for both scenes: from characters 2 by 4
   pixels up to 200% of the default. Smaller characters draw the scene on a
