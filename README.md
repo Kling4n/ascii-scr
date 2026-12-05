@@ -32,6 +32,11 @@ It was built with Claude Code. How that went:
   <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, over the crab, which has its claws up">
 </p>
 
+<p align="center">
+  <img src="docs/crab.gif" width="820"
+       alt="The crab close up: it picks at the sand, rears up with its claws raised and snapping, and settles again">
+</p>
+
 ## Install
 
 **Homebrew**
