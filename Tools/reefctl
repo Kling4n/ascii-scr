@@ -7,13 +7,18 @@
 #   Tools/reefctl use [path.saver]    make ASCII Reef the screen saver (default: the installed copy)
 #   Tools/reefctl idle <sec|0>        start the saver after this many seconds idle (0: never)
 #   Tools/reefctl get                 the options, as the saver reads them
-#   Tools/reefctl set k=v ...         music=on|off volume=0..1 hud=on|off lowest=0..1 charSize=0.4..1
+#   Tools/reefctl set k=v ...         music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off
+#                                     outline=on|off (the crab's legs on the reef: outlined and filled, or strokes)
+#                                     scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tankoutline=on|off
+#                                     fishcount=1..5 fishsize=-0.95..2 fishspread=0..0.5 crabsize=-0.95..2,
+#                                     and the same four with tank in front for the aquarium;
+#                                     charsize=0.05..2 (the size of the characters, for both scenes)
 #   Tools/reefctl start               start the screen saver now
 #   Tools/reefctl stop                dismiss it (a press of shift)
 #   Tools/reefctl hosts               legacyScreenSaver processes: age, CPU, what they loaded
 #   Tools/reefctl reset               kill the hosts and restart WallpaperAgent: a clean slate
 #   Tools/reefctl settings            open System Settings at the screen saver
-#   Tools/reefctl options             the Options sheet in a window of its own (build/reef-host)
+#   Tools/reefctl options             what "Options…" opens, without System Settings (build/reef-host)
 #   Tools/reefctl log [minutes]       what the saver and its hosts logged (default: follow live)
 set -euo pipefail
 
@@ -142,34 +147,58 @@ get)
     if [ -f "$SETTINGS" ]; then
         plutil -convert json -o - "$SETTINGS" | python3 -I -c 'import json,sys; [print(f"{k}={v}") for k,v in sorted(json.load(sys.stdin).items())]'
     else
-        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 charSize=1)"
+        echo "(no file yet: music=True volume=0.6 hud=True lowest=0 fish=True crab=True outline=False" \
+             "scene=random tankFish=False tankCrab=True tankOutline=False;" \
+             "one fish, sizes as they are, charSize=1)"
     fi
     ;;
 
 set)
     shift
-    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 charSize=0.4..1"
+    [ $# -gt 0 ] || die "set music=on|off volume=0..1 hud=on|off lowest=0..1 fish=on|off crab=on|off outline=on|off scene=reef|aquarium|random tankfish=on|off tankcrab=on|off tankoutline=on|off fishcount=1..5 fishsize=-0.95..2 fishspread=0..0.5 crabsize=-0.95..2 (and tank… for the aquarium) charsize=0.05..2"
     python3 -I - "$SETTINGS" "$@" <<'EOF'
 import os, plistlib, sys
 path, pairs = sys.argv[1], sys.argv[2:]
-values = {"music": True, "volume": 0.6, "hud": True, "lowest": 0.0, "charSize": 1.0}
+values = {"music": True, "volume": 0.6, "hud": True, "lowest": 0.0, "fish": True, "crab": True,
+          "outline": False, "scene": "random", "tankFish": False, "tankCrab": True,
+          "tankOutline": False, "charSize": 1.0}
+sizes = {"fishSize": (-0.95, 2), "fishSpread": (0, 0.5), "crabSize": (-0.95, 2)}
+names = ["tankFish", "tankCrab", "tankOutline", "fishCount", *sizes]
+names += ["tank" + n[0].upper() + n[1:] for n in names[3:]]
+names.append("charSize")
 if os.path.exists(path):
     values.update(plistlib.load(open(path, "rb")))
 for pair in pairs:
     key, _, raw = pair.partition("=")
-    if key in ("music", "hud"):
+    key = {n.lower(): n for n in names}.get(key, key)
+    scene_key = key[4].lower() + key[5:] if key.startswith("tank") else key
+    if key == "scene":
+        if raw not in ("reef", "aquarium", "random"):
+            sys.exit("reefctl: scene is reef, aquarium or random")
+        values[key] = raw
+    elif key in ("music", "hud", "fish", "crab", "outline", "tankFish", "tankCrab", "tankOutline"):
         if raw.lower() not in ("on", "off", "true", "false", "1", "0", "yes", "no"):
             sys.exit(f"reefctl: {key} is on or off")
         values[key] = raw.lower() in ("on", "true", "1", "yes")
+    elif scene_key == "fishCount":
+        if raw not in "12345" or len(raw) != 1:
+            sys.exit(f"reefctl: {key} is 1 to 5")
+        values[key] = int(raw)
+    elif scene_key in sizes:
+        low, high = sizes[scene_key]
+        v = float(raw)
+        if not low <= v <= high:
+            sys.exit(f"reefctl: {key} is between {low} and {high}")
+        values[key] = v
+    elif key == "charSize":
+        v = float(raw)
+        if not 0.05 <= v <= 2:
+            sys.exit(f"reefctl: {key} is between 0.05 and 2")
+        values[key] = v
     elif key in ("volume", "lowest"):
         v = float(raw)
         if not 0 <= v <= 1:
             sys.exit(f"reefctl: {key} is between 0 and 1")
-        values[key] = v
-    elif key == "charSize":
-        v = float(raw)
-        if not 0.4 <= v <= 1:
-            sys.exit(f"reefctl: {key} is between 0.4 and 1")
         values[key] = v
     else:
         sys.exit(f"reefctl: no option called {key!r}")

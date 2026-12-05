@@ -5,7 +5,7 @@ ARCHS     := arm64 x86_64
 SWIFTC    := xcrun swiftc
 SWIFTFLAGS := -O -wmo -swift-version 5 -parse-as-library -module-name $(NAME)
 
-CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Fish.swift Anemone.swift Scene.swift Renderer.swift)
+CORE      := $(addprefix Sources/AsciiReef/,Core.swift CellBuffer.swift Seabed.swift Fish.swift Crab.swift Anemone.swift Habitat.swift Reef.swift Weed.swift Clam.swift Aquarium.swift Scene.swift Renderer.swift)
 SOURCES   := $(wildcard Sources/AsciiReef/*.swift)
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 
@@ -33,7 +33,7 @@ else
 NOTARY_AUTH := --keychain-profile "$(NOTARY_PROFILE)"
 endif
 
-.PHONY: all saver install uninstall run check music thumbnail frame promo zip notarize dmg clean
+.PHONY: all saver install uninstall run reef aquarium check crab stage music thumbnail frame promo zip notarize dmg clean
 
 all: saver
 
@@ -71,25 +71,41 @@ build/reef-host: Tools/host/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -swift-version 5 Tools/host/main.swift -o $@
 
-# look at it in a window, with sound
+# look at it in a window, with sound: the scene the options choose, or one by name
 run: $(SAVER) build/reef-host
 	build/reef-host $(SAVER)
+
+reef aquarium: $(SAVER) build/reef-host
+	build/reef-host $(SAVER) --scene $@
 
 # load the bundle and draw a second's worth of frames without showing anything
 check: $(SAVER) build/reef-host
 	build/reef-host $(SAVER) --preview --frames 30
-	build/reef-host $(SAVER) --mute --frames 30
+	build/reef-host $(SAVER) --mute --frames 30 --scene reef
+	build/reef-host $(SAVER) --mute --frames 30 --scene aquarium
 
 # the off-screen renderer: `make frame` writes build/frame.png
 build/reef-render: $(CORE) Tools/render/main.swift
 	@mkdir -p build
 	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefRender $(CORE) Tools/render/main.swift -o $@
 
+# the crab alone, close up, in a window: 1 switches how its legs are drawn, 2 its restless fits
+build/reef-crab: $(CORE) Tools/crab/main.swift
+	@mkdir -p build
+	$(SWIFTC) -O -wmo -swift-version 5 -module-name ReefCrab $(CORE) Tools/crab/main.swift -o $@
+
+crab: build/reef-crab
+	build/reef-crab
+
+# what "Options…" opens: a scene in a window with its options beside it, changed while it runs
+stage: $(SAVER) build/reef-host
+	build/reef-host $(SAVER) --options
+
 frame: build/reef-render
 	build/reef-render --size 1512x982 --scale 2 --times 14.5 --out build/frame.png
 
 thumbnail: build/reef-render
-	build/reef-render --size 720x450 --scale 1 --times 14.5 --no-hud --out build/thumb.png
+	build/reef-render --size 720x450 --scale 1 --times 96 --still --no-hud --out build/thumb.png
 	sips -z 180 288 build/thumb.png --out Resources/thumbnail.png >/dev/null
 	sips -z 360 576 build/thumb.png --out Resources/thumbnail@2x.png >/dev/null
 

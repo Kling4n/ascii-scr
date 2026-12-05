@@ -14,6 +14,8 @@ struct Uniforms {
     float time;
     float glow;
     float pad0, pad1;
+    float topR, topG, topB, pad2;
+    float deepR, deepG, deepB, pad3;
 };
 
 struct VOut { float4 pos [[position]]; };
@@ -29,19 +31,22 @@ fragment float4 reef_fragment(VOut in [[stage_in]],
                               constant Uniforms &u [[buffer(0)]],
                               texture2d<float> cells [[texture(0)]],
                               texture2d<float> atlas [[texture(1)]],
-                              texture2d<float> glow [[texture(2)]]) {
+                              texture2d<float> glow [[texture(2)]],
+                              texture2d<float> backdrop [[texture(3)]]) {
     constexpr sampler lin(filter::linear, address::clamp_to_edge);
     float2 frag = in.pos.xy;
     float2 uv = frag / float2(u.rw, u.rh);
 
     // deep water: a little lighter where the light comes in
-    float3 col = mix(float3(0.016, 0.026, 0.050), float3(0.004, 0.006, 0.012), smoothstep(0.0, 0.9, uv.y));
+    float3 col = mix(float3(u.topR, u.topG, u.topB), float3(u.deepR, u.deepG, u.deepB), smoothstep(0.0, 0.9, uv.y));
     float2 v = uv - float2(0.5, 0.42);
     col *= 1.0 - 0.55 * dot(v, v);
 
     float2 px = frag - float2(u.ox, u.oy);
     float2 cf = px / float2(u.cw, u.ch);
-    float3 halo = glow.sample(lin, cf / float2(u.gw, u.gh)).rgb;
+    float2 guv = cf / float2(u.gw, u.gh);
+    col += backdrop.sample(lin, guv).rgb;
+    float3 halo = glow.sample(lin, guv).rgb;
     col += halo * u.glow;
 
     int2 ci = int2(floor(cf));
@@ -68,16 +73,18 @@ final class ReefRenderer {
     private var atlas: MTLTexture?
     private var cellTex: MTLTexture?
     private var glowTex: MTLTexture?
+    private var backTex: MTLTexture?
 
     private(set) var cellW = 0
     private(set) var cellH = 0
+    /// the width of a cell at the default character size, pixels
+    private(set) var baseW = 0
     private(set) var cols = 0
     private(set) var rows = 0
     private(set) var targetSize = CGSize.zero
-    private(set) var charSize: CGFloat = 1
     /// How many cells there are along a line for every one there would be at
     /// the default character size: 1 at the default, 2 with characters half
-    /// as wide. Things the scene measures in cells scale by this.
+    /// as wide, 0.5 with characters twice as wide. Things the scene measures in cells scale by this.
     private(set) var density: Float = 1
     private var originX: Float = 0
     private var originY: Float = 0
@@ -108,17 +115,18 @@ final class ReefRenderer {
     @discardableResult
     func layout(pixels: CGSize, scale: CGFloat, charSize: CGFloat = 1) -> Bool {
         guard pixels.width >= 16, pixels.height >= 16 else { return false }
-        if pixels == targetSize && charSize == self.charSize && atlas != nil { return false }
-        targetSize = pixels
-        self.charSize = charSize
         let s = max(scale, 1)
         let wPt = pixels.width / s, hPt = pixels.height / s
         // at least ~110 columns and ~60 rows, whichever asks for smaller cells
-        let basePt = min(wPt / 110, hPt / 60 / 2)
-        let cw = max(Int((basePt * charSize * s).rounded()), 4)
+        let base = max(Int((min(wPt / 110, hPt / 60 / 2) * s).rounded()), 4)
+        // below 2 by 4 pixels there is no character left to draw
+        let cw = max(Int((CGFloat(base) * charSize).rounded()), 2)
+        if pixels == targetSize && cw == cellW && atlas != nil { return false }
+        targetSize = pixels
+        baseW = base
         let ch = cw * 2
         // exactly 1 at the default size, so the default picture is as before
-        density = max(Float((basePt * s).rounded()) / Float(cw), 1)
+        density = Float(base) / Float(cw)
         let changed = cw != cellW || atlas == nil
         cellW = cw
         cellH = ch
@@ -132,6 +140,7 @@ final class ReefRenderer {
         cd.usage = .shaderRead
         cellTex = device.makeTexture(descriptor: cd)
         glowTex = device.makeTexture(descriptor: cd)
+        backTex = device.makeTexture(descriptor: cd)
         return true
     }
 
@@ -184,7 +193,7 @@ final class ReefRenderer {
     /// Encode one frame of `scene` into `pass`; the scene must have been
     /// built for this renderer's grid.
     func draw(scene: ReefScene, pass: MTLRenderPassDescriptor, present drawable: MTLDrawable?) -> MTLCommandBuffer? {
-        guard let atlas = atlas, let cellTex = cellTex, let glowTex = glowTex,
+        guard let atlas = atlas, let cellTex = cellTex, let glowTex = glowTex, let backTex = backTex,
               scene.cols == cols, scene.rows == rows,
               let cmd = queue.makeCommandBuffer()
         else { return nil }
@@ -196,11 +205,17 @@ final class ReefRenderer {
         scene.glow.withUnsafeBytes {
             glowTex.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: cols * 4)
         }
+        scene.backdrop.withUnsafeBytes {
+            backTex.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: cols * 4)
+        }
+        let water = scene.water
 
         var u: [Float] = [
             originX, originY, Float(cellW), Float(cellH),
             Float(cols), Float(rows), Float(targetSize.width), Float(targetSize.height),
             scene.time, 0.34, 0, 0,
+            water.top.x, water.top.y, water.top.z, 0,
+            water.deep.x, water.deep.y, water.deep.z, 0,
         ]
         guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         enc.setRenderPipelineState(pipeline)
@@ -208,6 +223,7 @@ final class ReefRenderer {
         enc.setFragmentTexture(cellTex, index: 0)
         enc.setFragmentTexture(atlas, index: 1)
         enc.setFragmentTexture(glowTex, index: 2)
+        enc.setFragmentTexture(backTex, index: 3)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
         if let drawable = drawable { cmd.present(drawable) }

@@ -2,13 +2,77 @@
 
 ## Unreleased
 
-- New option, "Character size": from 100% (the default, as before) down to
-  40% in steps of 10%. Smaller characters draw the same scene on a finer
-  grid, with more columns and rows: at 50% a 14-inch MacBook gets about 380
-  by 120 characters instead of 190 by 62. The glow and the shafts of light
-  are measured in characters, so they are widened to match and look the same
-  at every size. The default picture is unchanged.
-- `reefctl set charSize=0.4..1`, and `reef-render --char-size`.
+- New option, "Character size", for both scenes: from characters 2 by 4
+  pixels up to 200% of the default. Smaller characters draw the scene on a
+  finer grid, with more columns and rows: at 50% a 14-inch MacBook gets about
+  380 by 120 characters instead of 190 by 62. Larger ones draw it coarser.
+  The slider stops at each whole number of pixels a character can be wide.
+  The glow and the shafts of light are measured in characters, so they are
+  scaled to match and look the same at every size. At 100% the picture is
+  unchanged. Thanks to Pavel Pravosud (@rwz), who wrote it.
+- `reefctl set charsize=0.05..2`, and `reef-render --char-size`.
+
+## 1.2.0
+
+- "Options…" opens a window with a scene running in it and the options beside
+  it, in place of the small sheet. What is changed shows in the scene at once
+  and is saved as it is changed; the window can be resized and zoomed, and the
+  music plays in it so the volume can be set by ear.
+- New options, for each scene on its own: how many fish (one to five), the
+  size of the fish and of the crab, and how far the fish of a school are from
+  one size. `reefctl set` takes them as `fishcount=`, `fishsize=`,
+  `fishspread=` and `crabsize=`, with `tank` in front for the aquarium.
+
+- A second scene, the aquarium: a small sea-water tank seen through its front
+  glass, drawn the way the reef is: characters on dark water and nothing
+  behind them, with the crab large in it. Sand banked up to the
+  back, smooth stones, sea grass that sways and gives way when the crab walks
+  through it, a column of air bubbles that break the surface. The lamp's light
+  comes down through the water in slanted lanes of dashes, and its net on the
+  sand is made of grains. Outside the glass it is dark.
+- The crab goes between the places it likes: the sand by the front glass, a
+  flat stone it climbs onto, a corner at the back. With nobody else in the
+  tank it still puts its claws up and snaps them now and then.
+- A giant clam sits open with its mantle showing. It shuts when the crab or
+  the fish comes close, lets out a few bubbles and opens again slowly.
+- The fish can share the tank, at about half its size on the reef. It swims
+  the length of it, rests by the grass, looks at the crab and at you.
+- New options: "Scene" chooses Reef, Aquarium or Random (the
+  default: one of the two each time the screen saver starts, for each
+  display on its own).
+  Who lives where is set per scene: "Fish" and "Crab" for the reef as before,
+  "Crab" and "Fish" for the aquarium (the fish is off there by default).
+- The eye sways a little in front of the tank, and what is behind the glass
+  slides the way things do behind a window.
+- `make reef` and `make aquarium` open a scene by name in a window;
+  `reef-render` has `--scene`, `reef-host` has `--scene`, and `reefctl set`
+  takes `scene=`, `tankfish=` and `tankcrab=`.
+
+## 1.1.0
+
+- A crab lives on the reef now, a Sally Lightfoot. It keeps to the
+  background: it sits for a minute or so behind or beside the anemone and
+  picks at the sand with its claws, then runs sideways to another spot in
+  short bursts. Sometimes it comes out in front or climbs in among the arms
+  of the anemone. When the fish swims up to look at it, it rears, puts its
+  claws up and snaps them, and may dart away; the fish backs off.
+- It moves like a crab under water. The legs on the side it is going to reach
+  out and pull, those behind push; they do not keep to a fixed order, and no
+  two steps are alike. At a run it shoves off the sand and glides. Its eyes
+  look about on their own, on stalks that bend; it wipes an eye with a claw,
+  tries a claw, stands up tall to look around, stretches a leg. It gets
+  restless in fits: for a few seconds it shifts its weight and lifts a foot
+  or two, then it is still again.
+- The sea floor is no longer flat: low dunes, and a rise the anemone sits on.
+  A claw digging into the sand leaves a hollow that slowly fills in, and
+  raises a small cloud of silt; so do its feet at a run.
+- New options: "Fish" and "Crab" choose who lives on the reef; "Legs"
+  chooses how the crab's legs are drawn, with an outline and a filling or as
+  strokes that run along them.
+- `make crab` opens the crab alone, close up. `reef-render` has
+  `--crab-only`, `--no-fish`, `--no-crab`, `--strokes`, `--still`, and
+  `--cues` to list when a claw snapped, a foot came down or the sand was dug,
+  for putting sound to a recording.
 
 ## 1.0.6
 
