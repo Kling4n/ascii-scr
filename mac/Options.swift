@@ -56,8 +56,7 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
     private func open() {
         let content = build()
         panel.contentView = content
-        // as tall as what is in it: given more room, the grid spreads its rows apart (and
-        // given less width, its first column)
+        // as tall as what is in it
         panel.setContentSize(NSSize(width: 480, height: content.fittingSize.height))
         if !panel.isVisible {
             panel.center()
@@ -107,7 +106,10 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 10
         grid.columnSpacing = 8
-        grid.setContentHuggingPriority(.required, for: .vertical)
+        // its own size: the stack would stretch it, and the grid gives the room to its first row and column
+        let natural = grid.fittingSize
+        grid.widthAnchor.constraint(equalToConstant: natural.width).isActive = true
+        grid.heightAnchor.constraint(equalToConstant: natural.height).isActive = true
 
         let note = NSTextField(wrappingLabelWithString:
             "Bildrörets effekter, typsnittet och allt annat finns i inställningsfilen. "
