@@ -380,7 +380,7 @@ void main() {
             }
 
             // 3. the glass
-            gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+            gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
             gl.Viewport(0, 0, winW, winH);
             glass.Use();
             gl.ActiveTexture(GL.TEXTURE0);

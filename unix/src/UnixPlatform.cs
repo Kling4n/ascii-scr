@@ -52,7 +52,7 @@ namespace AsciiSS
             Platform.LoadImage = LoadImage;
             Platform.DefaultFont = Mac ? "Menlo" : "DejaVu Sans Mono";
             Platform.Version = typeof(UnixPlatform).Assembly.GetName().Version?.ToString(3) ?? "";
-            if (!Mac) Platform.HiddenGl = HiddenGlx.Create;
+            Platform.HiddenGl = Mac ? HiddenCgl.Create : HiddenGlx.Create;
             CommandLine.Slash = false;
         }
 

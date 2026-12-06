@@ -16,6 +16,10 @@ namespace AsciiSS
   asciiss -root                    on the root window, as XScreenSaver runs it
   asciiss -window-id 0x2a00007     in someone else's window
 
+On macOS the screen saver is ASCII-skärmsläckare.saver, and asciiss draws it with no
+window, into a picture: asciiss -snap out.png 5 [1280x720] [-software]. That needs nobody
+at the screen; -software asks for Apple's software renderer, as over ssh.
+
   asciiss frame out.png [1920x1080] [seconds]    a frame drawn on the CPU, to a PNG
   asciiss text [seconds]                         a frame as plain text
   asciiss list                                   every setting, its value and what it can be
@@ -29,8 +33,8 @@ With any of them:
   -set tube.bloom=0.8                        any setting, as list shows them; again for more
   -seed 42                                   the same scene each time
   -silent                                    no music
-  -snap out.png [seconds]                    with -window: write the screen to a PNG and quit
-  -record folder [from] [seconds]            with -window: write every frame for a while
+  -snap out.png [seconds]                    with -window (or on macOS): write the screen to a PNG and quit
+  -record folder [from] [seconds]            the same, every frame for a while
 
 The settings are in {1}
 and the log in {2}.
@@ -45,12 +49,8 @@ and the log in {2}.
                 switch (mode)
                 {
                     case null:
-                        if (UnixPlatform.Mac)
-                        {
-                            Console.Error.WriteLine("asciiss: on macOS the screen saver is ASCII-skärmsläckare.saver; here there are frame, text, list and config");
-                            return 2;
-                        }
-                        return X11Host.Run(new[] { "run" }.Concat(args).ToArray());
+                        var run = new[] { "run" }.Concat(args).ToArray();
+                        return UnixPlatform.Mac ? Offscreen.Run(run) : X11Host.Run(run);
                     case "frame":
                         Log.Echo = true;
                         return CommandLine.Frame(args);

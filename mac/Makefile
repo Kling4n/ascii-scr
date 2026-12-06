@@ -8,6 +8,8 @@
 #   make check          draw 30 frames without a window, full size and as the thumbnail
 #   make snap           a picture of what it draws, in build/snap.png (ANIM=shadertoy for that one)
 #   make options        what "Options…" opens
+#   make still          the engine's picture with no window at all, in build/still-reef.png
+#                       (ANIM=shadertoy for that one); this works with nobody at the screen
 #
 # SOFTWARE=1 with run, check, snap or options draws with Apple's software renderer only,
 # as on a Mac with no graphics card the saver can use (logged in over ssh, say).
@@ -35,7 +37,9 @@ else
 SIGN_FLAGS := --force --options runtime --timestamp --sign "$(SIGN_ID)"
 endif
 
-.PHONY: all saver install uninstall run check snap options zip clean
+HOST_ARCH := $(subst x86_64,x64,$(shell uname -m))
+
+.PHONY: all saver install uninstall run check snap options still zip clean
 
 all: saver
 
@@ -95,6 +99,15 @@ snap: $(SAVER) build/host
 
 options: $(SAVER) build/host
 	build/host $(SAVER) --options
+
+# the command line, for this Mac only: it draws what the saver draws into a texture
+build/cli/asciiss: $(ENGINE)
+	@mkdir -p build/cli
+	dotnet publish ../unix/AsciiSS.Unix.csproj -c Release -r osx-$(HOST_ARCH) \
+		-p:IntermediateOutputPath=$(CURDIR)/build/cli/obj/ -o build/cli
+
+still: build/cli/asciiss
+	build/cli/asciiss -anim $(ANIM) -seed 42 -snap $(CURDIR)/build/still-$(ANIM).png 5 1920x1080
 
 zip: $(SAVER)
 	cd build && rm -f $(NAME).saver.zip && ditto -c -k --keepParent $(NAME).saver $(NAME).saver.zip

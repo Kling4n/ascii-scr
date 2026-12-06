@@ -130,7 +130,7 @@ namespace AsciiSS.Shadertoy
             }
             finally
             {
-                r.gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                r.gl.BindFramebuffer(GL.FRAMEBUFFER, r.gl.Screen);
                 r.gl.UseProgram(0);
                 r.gl.ActiveTexture(GL.TEXTURE0);
             }
@@ -384,7 +384,7 @@ namespace AsciiSS.Shadertoy
             }
             finally
             {
-                gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
                 gl.UseProgram(0);
                 gl.ActiveTexture(GL.TEXTURE0);
             }

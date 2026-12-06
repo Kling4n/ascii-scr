@@ -38,6 +38,9 @@ namespace AsciiSS
         public readonly bool Core;
         public readonly int Major, Minor;
         public readonly string Version, Renderer;
+        /// <summary>The framebuffer that stands for the window: 0, unless the platform draws with no
+        /// window, into a texture of its own (on macOS, over ssh).</summary>
+        public uint Screen;
 
         public GlApi(Func<string, IntPtr> proc, bool core)
         {
@@ -460,7 +463,7 @@ namespace AsciiSS
             }
             if (!ok)
             {
-                gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
                 if (f != 0) gl.DeleteFramebuffer(f);
                 gl.DeleteTexture(t);
                 gl.ClearErrors();
@@ -470,7 +473,7 @@ namespace AsciiSS
             gl.Viewport(0, 0, w, h);
             gl.ClearColor(0, 0, 0, 1);
             gl.Clear(GL.COLOR_BUFFER_BIT);
-            gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+            gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
             return new GlTarget(t, f, w, h);
         }
 

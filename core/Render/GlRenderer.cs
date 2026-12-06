@@ -201,7 +201,7 @@ void main() {
             else
             {
                 grid.Set("uGain", look.Gain * fade);
-                if (gl.HasFramebuffers) gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                if (gl.HasFramebuffers) gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
                 // the picture fills the window, from its bottom left
                 gl.Viewport(0, winH - L.Height, L.Width, L.Height);
             }
@@ -219,7 +219,8 @@ void main() {
             if (readBytes.Length != w * h * 4) readBytes = new byte[w * h * 4];
             var bytes = readBytes;
             gl.Finish();
-            gl.ReadBuffer(GL.BACK);
+            if (gl.Screen != 0) gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
+            gl.ReadBuffer(gl.Screen != 0 ? GL.COLOR_ATTACHMENT0 : GL.BACK);
             gl.ReadPixels(0, 0, w, h, GL.BGRA, GL.UNSIGNED_BYTE, bytes);
             if (pixels == null || pixels.Length != w * h) pixels = new int[w * h];
             for (int y = 0; y < h; y++)
@@ -233,7 +234,7 @@ void main() {
         /// <summary>Black over the whole window, for while there is no picture yet.</summary>
         public void Clear(int w, int h)
         {
-            if (gl.HasFramebuffers) gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+            if (gl.HasFramebuffers) gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
             gl.Viewport(0, 0, w, h);
             gl.ClearColor(0, 0, 0, 1);
             gl.Clear(GL.COLOR_BUFFER_BIT);
