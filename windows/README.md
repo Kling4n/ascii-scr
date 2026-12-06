@@ -70,7 +70,7 @@ characters, on the picture tube like everything else. Each cell of the grid cove
 Eight shaders come with it. Four were written for the screen saver: *Former* (shapes: a
 ball, a box and a ring over a chequered floor), *Tunnel*, *Plasma* and *Hav i
 solnedgång* (sea at sunset). Four are by other people on Shadertoy and are kept as they
-were, in `src/Animations/Shadertoy/Shaders`, with their authors' own words at the top,
+were, in `core/Animations/Shadertoy/Shaders`, with their authors' own words at the top,
 or who made them and under what license:
 
 | Shader | By | License |
@@ -255,7 +255,10 @@ are written to `%LOCALAPPDATA%\AsciiSS\AsciiSS.log`.
 
 ## Adding an animation
 
-1. Make a folder under `src\Animations` with the scene in a namespace of its own. The
+The animations are in `core\Animations` at the top of the repository, shared with the
+Linux and macOS versions.
+
+1. Make a folder under `core\Animations` with the scene in a namespace of its own. The
    scene draws a grid of characters and light. It implements `IScene`:
    - `Cells` and `Light`: four bytes per cell. `Cells` has the rgb and the character
      (ASCII − 32), `Light` has the light behind the characters.
@@ -271,13 +274,15 @@ are written to `%LOCALAPPDATA%\AsciiSS\AsciiSS.log`.
    - `Create`: makes a scene.
    - `Outdated`: says whether the scene must be made anew for new settings.
    - `Started` and `Stopped`: for sound, for example.
-3. Add a line to `Animation.All` in `src\Animations\Animation.cs`.
+3. Add a line to `Animation.All` in `core\Animations\Animation.cs`.
 
 The animation then gets a page of its own in the panel and shows in the preview. It is
 saved in the registry, can be chosen with `/anim` and `/set`, and is shown on the picture
-tube. `src\Animations\Reef\ReefAnimation.cs` is an example to start from.
+tube. On Linux and macOS it is in the settings file and on the command line in the same
+way. `core\Animations\Reef\ReefAnimation.cs` is an example to start from.
 
-Sound that is computed as it plays can derive from `SoundStream` in `src\Host`. It takes
+Sound that is computed as it plays can derive from `SoundStream` in `src\Host`, on Windows
+only. It takes
 care of playback with fades in and out. The class only needs to fill a buffer with stereo
 sound in `Render`. None of the animations uses it at the moment.
 
