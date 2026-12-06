@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>AsciiSS</AssemblyName>
+    <RootNamespace>AsciiSS</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <Product>ASCII-skärmsläckare</Product>
+    <Description>Animations drawn in characters, on a picture tube</Description>
+    <Copyright>MIT license; ASCII Reef (c) 2026 a0s</Copyright>
+    <ApplicationIcon>Resources\AsciiSS.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <EmbeddedResource Include="Resources\ambient.m4a" LogicalName="ambient.m4a" />
+    <EmbeddedResource Include="src\Animations\Shadertoy\Shaders\*.glsl" LogicalName="shadertoy.%(Filename)%(Extension)" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+  <!-- the screen saver is the same program under another name -->
+  <Target Name="CopyToScr" AfterTargets="Build">
+    <MakeDir Directories="$(MSBuildProjectDirectory)\dist" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(MSBuildProjectDirectory)\dist\AsciiSS.scr" />
+  </Target>
+</Project>

@@ -8,6 +8,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 
+> **Den här forken** har en Windows-version i [`windows/`](windows/README.md): en
+> skärmsläckare med revet från ASCII Reef och shaders från Shadertoy, ritade i tecken
+> och visade genom ett bildrör med inställningarna från
+> [cool-retro-term](https://github.com/Swordfish90/cool-retro-term) av Filippo
+> Scognamiglio. Den har en inställningspanel och fler animationer går att lägga till.
+> Resten av den här sidan handlar om originalet för macOS.
+
 A macOS screen saver with two scenes, both drawn in text characters. On the
 reef a clownfish lives in a sea anemone and a crab keeps to the sand around it.
 In the aquarium the crab has a small sea-water tank to itself: sea grass, a
