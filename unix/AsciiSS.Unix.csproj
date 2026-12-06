@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The screen saver for Linux (an X11 program, and a hack for XScreenSaver) and the
+       engine of the macOS screen saver (a library the .saver loads). The animations, the
+       picture tube and the settings are the same code as on Windows, in ../core. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>asciiss</AssemblyName>
+    <RootNamespace>AsciiSS</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <Version>1.2.0</Version>
+    <Product>ASCII screen saver</Product>
+    <Copyright>MIT license; ASCII Reef (c) 2026 a0s</Copyright>
+    <!-- WebRequest for fetching shaders; the Windows-only parts of the core are not called here -->
+    <NoWarn>$(NoWarn);SYSLIB0014;CA1416</NoWarn>
+  </PropertyGroup>
+  <!-- dotnet publish -p:NativeLib=Shared: the library the macOS .saver loads -->
+  <PropertyGroup Condition="'$(NativeLib)' == 'Shared'">
+    <OutputType>Library</OutputType>
+    <DefineConstants>$(DefineConstants);SAVER_LIB</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\core\**\*.cs" LinkBase="core" />
+    <Compile Include="src\**\*.cs" />
+    <EmbeddedResource Include="..\core\Animations\Shadertoy\Shaders\*.glsl" LogicalName="shadertoy.%(Filename)%(Extension)" />
+    <PackageReference Include="StbTrueTypeSharp" Version="1.26.13" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+  </ItemGroup>
+</Project>
