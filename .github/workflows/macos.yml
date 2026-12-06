@@ -8,7 +8,8 @@ on:
     branches: [cross-platform]
     paths:
       - core/**
-      - unix/**
+      - unix/src/**
+      - unix/AsciiSS.Unix.csproj
       - mac/**
       - Tools/host/**
       - Sources/AsciiReef/Music.swift
