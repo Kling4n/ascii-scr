@@ -18,12 +18,19 @@ namespace AsciiSS
 
         static string Home => Environment.GetEnvironmentVariable("HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        /// <summary>Where the settings file goes: ~/.config/asciiss on Linux, ~/Library/Application Support/AsciiSS on macOS.</summary>
+        /// <summary>Where the settings file goes: ~/.config/asciiss on Linux, ~/Library/Application Support/AsciiSS on macOS.
+        /// On macOS the screen saver runs in the sandbox of legacyScreenSaver, where that folder is in its
+        /// container; once the saver has run, the command line uses the same one.</summary>
         public static string ConfigFolder
         {
             get
             {
-                if (Mac) return Path.Combine(Home, "Library", "Application Support", "AsciiSS");
+                if (Mac)
+                {
+                    string saver = Path.Combine(Home, "Library", "Containers", "com.apple.ScreenSaver.Engine.legacyScreenSaver",
+                                                "Data", "Library", "Application Support", "AsciiSS");
+                    return Directory.Exists(saver) ? saver : Path.Combine(Home, "Library", "Application Support", "AsciiSS");
+                }
                 string xdg = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
                 return Path.Combine(string.IsNullOrEmpty(xdg) ? Path.Combine(Home, ".config") : xdg, "asciiss");
             }
