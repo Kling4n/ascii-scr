@@ -6,6 +6,8 @@
 //   reef-host ... --mute                         a wide, low window: full grid, no music
 //   reef-host ... --options                      what "Options…" in System Settings opens
 //   reef-host ... --scene reef|aquarium|random   that scene, whatever the options say
+//   reef-host ... --timeout 60                   with --frames: give up after this many seconds (10)
+//   reef-host ... --options --picture opts.png   what "Options…" opens, drawn into a PNG, then exit
 
 import AppKit
 import ScreenSaver
@@ -14,6 +16,8 @@ var path = "build/AsciiReef.saver"
 var frames = 0
 var preview = false
 var options = false
+var timeout = 10.0
+var picture: String?
 var size = NSSize(width: 1080, height: 680)
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -25,6 +29,8 @@ while !args.isEmpty {
         preview = true
         size = NSSize(width: 320, height: 200)
     case "--options": options = true
+    case "--timeout": timeout = Double(args.isEmpty ? "" : args.removeFirst()) ?? timeout
+    case "--picture": picture = args.isEmpty ? nil : args.removeFirst()
     case "--scene": setenv("ASCII_REEF_SCENE", args.isEmpty ? "" : args.removeFirst(), 1)
     case "--mute":
         // full size, but not large enough to count as a real screen: no music
@@ -77,6 +83,27 @@ if options {
     NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
         if note.object is NSPanel { NSApp.terminate(nil) }
     }
+    if let path = picture {
+        // a picture of the saver's own window, for when nobody can look at the screen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            guard let panel = NSApp.windows.first(where: { $0 is NSPanel && $0.isVisible }),
+                  let content = panel.contentView,
+                  let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds)
+            else {
+                FileHandle.standardError.write("no options window to draw\n".data(using: .utf8)!)
+                exit(1)
+            }
+            content.cacheDisplay(in: content.bounds, to: rep)
+            guard let png = rep.representation(using: .png, properties: [:]),
+                  (try? png.write(to: URL(fileURLWithPath: path))) != nil
+            else {
+                FileHandle.standardError.write("cannot write \(path)\n".data(using: .utf8)!)
+                exit(1)
+            }
+            print("wrote \(path): \"\(panel.title)\", \(Int(content.bounds.width))x\(Int(content.bounds.height))")
+            exit(0)
+        }
+    }
     app.run()
 }
 
@@ -96,7 +123,7 @@ let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
     guard frames > 0 else { return }
     let shown = (view.value(forKey: "framesDrawn") as? Int) ?? -1
     let waited = Date().timeIntervalSince(began)
-    if shown >= frames || waited > 10 {
+    if shown >= frames || waited > timeout {
         view.stopAnimation()
         let sheet = view.hasConfigureSheet && view.configureSheet != nil
         print(String(format: "%d frames reached the layer in %.1f s; configure sheet: %@", shown, waited, sheet ? "yes" : "no"))

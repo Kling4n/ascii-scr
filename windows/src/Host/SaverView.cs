@@ -1,20 +1,14 @@
-// Keeps the animations going in one window, on a thread of its own: chooses which one
-// to show from the settings, makes its scene fit the window, and draws it through the
-// picture tube, at the frame rate the settings ask for.
+// Keeps the animations going in one window, on a thread of its own: OpenGL on the
+// window (or GDI where there is none), and the shared Engine (core/Host/Engine.cs)
+// for what is drawn, at the frame rate the settings ask for.
 using System;
-using System.Diagnostics;
-using System.Drawing;
-using System.Linq;
 using System.Threading;
 
 namespace AsciiSS
 {
     public sealed class SaverView
     {
-        const double FadeIn = 1.0, FadeOut = 1.2;
-
         readonly IntPtr hwnd;
-        Random random;
         Thread thread;
         volatile bool stop;
         volatile bool presented;
@@ -31,8 +25,7 @@ namespace AsciiSS
         public string SnapPath;
         public double SnapAfter = 5;
         /// <summary>Write the frames from <see cref="RecordFrom"/> seconds on, for <see cref="RecordFor"/> seconds,
-        /// as numbered PNGs in this folder, then call <see cref="Snapped"/>. The clock then goes a frame
-        /// at a time, however long drawing and writing take, so that the film runs evenly.</summary>
+        /// as numbered PNGs in this folder, then call <see cref="Snapped"/>.</summary>
         public string RecordPath;
         public double RecordFrom = 2, RecordFor = 5;
         /// <summary>Called with <see cref="SnapPath"/> or <see cref="RecordPath"/> when the picture or the film is written.</summary>
@@ -66,35 +59,6 @@ namespace AsciiSS
             if (thread != null && thread != Thread.CurrentThread) thread.Join(1500);
         }
 
-        static ulong NewSeed()
-        {
-            var bytes = Guid.NewGuid().ToByteArray();
-            ulong s = BitConverter.ToUInt64(bytes, 0) >> 1;
-            return s == 0 ? 1 : s;
-        }
-
-        /// <summary>The animation the settings ask for, given the one showing; with <paramref name="next"/>,
-        /// the one that follows it when they take turns.</summary>
-        Animation Choose(Config c, Animation current, bool next)
-        {
-            string pin = Pin;
-            if (pin != null) return Animation.Find(pin) ?? Animation.All[0];
-            string mode = c.General.Text("animation");
-            if (mode == Config.Random || mode == Config.Cycle)
-            {
-                if (current == null) return Animation.All[random.Next(Animation.All.Count)];
-                if (!next) return current;
-                if (mode == Config.Random)
-                {
-                    var others = Animation.All.Where(a => a != current).ToList();
-                    return others.Count > 0 ? others[random.Next(others.Count)] : current;
-                }
-                int i = Animation.All.ToList().IndexOf(current);
-                return Animation.All[(i + 1) % Animation.All.Count];
-            }
-            return Animation.Find(mode) ?? Animation.All[0];
-        }
-
         static void Blit(IntPtr hdc, int[] pixels, int w, int h)
         {
             var bmi = new Native.BITMAPINFOHEADER { biSize = 40, biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32 };
@@ -103,189 +67,77 @@ namespace AsciiSS
 
         void Run()
         {
-            // with a seed, the same animations in the same order as well
-            random = new Random(Seed != 0 ? (int)(Seed % int.MaxValue) : Guid.NewGuid().GetHashCode());
             IntPtr hdc = Native.GetDC(hwnd);
+            IntPtr ctx = IntPtr.Zero;
             GlRenderer gl = null;
-            SoftwareRenderer sw = null;
+            Engine engine = null;
             int[] pixels = null;
-            Animation anim = null, playing = null;
-            IScene scene = null;
-            // a scene that holds something of its own (the shaders hold graphics memory) lets go of it
-            // here, on this thread, where its graphics context is
-            void Drop()
-            {
-                try
-                {
-                    (scene as IDisposable)?.Dispose();
-                }
-                catch (Exception e)
-                {
-                    Log.Write("scene: " + e.Message);
-                }
-                scene = null;
-            }
             try
             {
                 // ASCIISS_CPU=1 in the environment draws on the CPU, to try that out
                 if (!Thumbnail && Environment.GetEnvironmentVariable("ASCIISS_CPU") != "1")
                 {
-                    gl = GlRenderer.TryCreate(hdc, out string why);
+                    ctx = Wgl.Create(hdc, out bool core, out string why);
+                    if (ctx != IntPtr.Zero)
+                    {
+                        gl = GlRenderer.Create(new GlApi(Wgl.Proc, core), out why);
+                        if (gl == null)
+                        {
+                            Wgl.Destroy(ctx);
+                            ctx = IntPtr.Zero;
+                        }
+                        else
+                        {
+                            // in step with the display where the driver allows it
+                            Wgl.SwapInterval(1);
+                        }
+                    }
                     if (gl == null) Log.Write("drawing on the CPU: " + why);
                 }
-                if (gl == null) sw = new SoftwareRenderer();
-                RendererName = gl != null ? gl.Description : "CPU";
-                bool told = false;
-
-                var layout = new GridLayout();
-                GlyphAtlas atlas = null;
-                Animation coming = null;
-                var clock = Stopwatch.StartNew();
-                double last = -1, next = 0, shownSince = 0, leaveAt = -1;
-                bool snapped = false;
-                int frame = 0, recorded = 0;
-
-                void Show(Animation a, Config c, double at)
+                engine = new Engine(Config, gl)
                 {
-                    if (Live && playing != null)
-                    {
-                        playing.Stopped();
-                        playing = null;
-                    }
-                    anim = a;
-                    Drop();
-                    shownSince = at;
-                    Showing = a.Name;
-                    if (Live)
-                    {
-                        a.Started(c.Of(a));
-                        playing = a;
-                    }
-                }
+                    Thumbnail = Thumbnail, Live = Live, Pin = Pin, Seed = Seed,
+                    SnapPath = SnapPath, SnapAfter = SnapAfter, RecordPath = RecordPath, RecordFrom = RecordFrom, RecordFor = RecordFor,
+                };
+                engine.Snapped = path =>
+                {
+                    RendererName = engine.RendererName;
+                    Showing = engine.Showing;
+                    Snapped?.Invoke(path);
+                };
+                RendererName = engine.RendererName;
 
                 while (!stop)
                 {
-                    Config c = Config;
-                    TubeLook look = c.Look;
-                    int fps = Thumbnail ? 30 : Math.Max(look.Fps, 10);
-                    bool filming = RecordPath != null;
-                    double now = filming ? frame / (double)fps : clock.Elapsed.TotalSeconds;
-
-                    // which animation: the one asked for, or after a while the next one, with a fade between
-                    if (leaveAt < 0)
-                    {
-                        Animation want = Choose(c, anim, false);
-                        if (want != anim)
-                        {
-                            Show(want, c, now);
-                        }
-                        else if (Pin == null && Animation.All.Count > 1
-                                 && c.General.Text("animation") == Config.Cycle
-                                 && now - shownSince > c.General.Float("minutes") * 60)
-                        {
-                            coming = Choose(c, anim, true);
-                            leaveAt = now;
-                        }
-                    }
-                    float fade = (float)Math.Min((now - shownSince) / FadeIn, 1);
-                    if (leaveAt >= 0)
-                    {
-                        fade = (float)(1 - (now - leaveAt) / FadeOut);
-                        if (fade <= 0 || Pin != null)
-                        {
-                            leaveAt = -1;
-                            fade = 0;
-                            Show(Pin != null ? Choose(c, anim, false) : coming, c, now);
-                        }
-                    }
-                    fade *= fade;
-
+                    engine.Config = Config;
+                    engine.Pin = Pin;
                     Native.GetClientRect(hwnd, out Native.RECT rc);
                     int w = rc.Right - rc.Left, h = rc.Bottom - rc.Top;
-                    if (w < 16 || h < 16)
+                    if (!engine.Frame(w, h))
                     {
                         Thread.Sleep(50);
                         continue;
                     }
-                    // with the picture tube the picture goes inside its frame, at the texture quality,
-                    // and the tube scales it up; otherwise it fills the window
-                    bool tube = gl != null && gl.HasTube;
-                    Rectangle picture = tube ? look.Picture(w, h) : new Rectangle(0, 0, w, h);
-                    float q = tube ? look.TextureQuality : 1;
-                    int rw = Math.Max((int)Math.Round(picture.Width * q), 16), rh = Math.Max((int)Math.Round(picture.Height * q), 16);
-                    layout.Update(rw, rh, anim.MinCols, anim.MinRows, look.FontScaling, look.FontWidth, look.LineSpacing);
-                    if (!layout.Ready)
-                    {
-                        Thread.Sleep(50);
-                        continue;
-                    }
-                    atlas = GlyphAtlas.For(layout, look, atlas);
-
-                    Values values = c.Of(anim);
-                    // a new scene when the grid changes or the settings need one, and now and then
-                    // on a very long run, before its clock loses precision
-                    if (scene == null || scene.Cols != layout.Cols || scene.Rows != layout.Rows || scene.Time > 6 * 3600
-                        || anim.Outdated(scene, values))
-                    {
-                        Drop();
-                        scene = anim.Create(layout.Cols, layout.Rows, layout.CellAspect, Seed != 0 ? Seed : NewSeed(), values);
-                        Seed = 0;
-                    }
-
-                    float dt = last < 0 ? 1f / 30 : (float)Math.Min(now - last, 0.25);
-                    last = now;
-                    scene.Apply(values, Thumbnail);
-                    scene.Advance(dt);
-                    scene.Render();
-
-                    bool snapNow = SnapPath != null && !snapped && now >= SnapAfter;
-                    bool filmNow = filming && !snapped && now >= RecordFrom - 1e-6;
-                    string saveTo = snapNow ? SnapPath
-                        : filmNow ? System.IO.Path.Combine(RecordPath, "frame-" + recorded.ToString("D5") + ".png")
-                        : null;
                     if (gl != null)
                     {
-                        gl.Draw(scene, anim.Backdrop, layout, atlas, look, w, h, picture, dt, fade);
                         if (CopyOut)
                         {
                             pixels = gl.ReadBack(w, h, pixels);
                             Blit(hdc, pixels, w, h);
-                            if (saveTo != null) SoftwareRenderer.SavePng(pixels, w, h, saveTo);
                         }
                         else
                         {
-                            if (saveTo != null) SoftwareRenderer.SavePng(gl.ReadBack(w, h), w, h, saveTo);
-                            gl.Present();
+                            Native.SwapBuffers(hdc);
                         }
                     }
                     else
                     {
-                        if (pixels == null || pixels.Length != layout.Width * layout.Height) pixels = new int[layout.Width * layout.Height];
-                        sw.Render(scene, anim.Backdrop, look, layout, atlas, pixels, fade);
-                        Blit(hdc, pixels, layout.Width, layout.Height);
-                        if (saveTo != null) SoftwareRenderer.SavePng(pixels, layout.Width, layout.Height, saveTo);
+                        Blit(hdc, engine.Pixels, engine.PixelsWidth, engine.PixelsHeight);
                     }
                     presented = true;
-                    if (gl != null && !told)
-                    {
-                        told = true;
-                        RendererName = gl.Description + "; " + gl.TubeState;
-                    }
-                    if (snapNow)
-                    {
-                        snapped = true;
-                        Snapped?.Invoke(SnapPath);
-                    }
-                    if (filmNow && ++recorded >= Math.Max(1, (int)Math.Round(RecordFor * fps)))
-                    {
-                        snapped = true;
-                        Snapped?.Invoke(RecordPath);
-                    }
-
-                    frame++;
-                    if (filming && !snapped) continue;
-                    next = Math.Max(next + 1.0 / fps, clock.Elapsed.TotalSeconds - 0.1);
-                    double wait = next - clock.Elapsed.TotalSeconds;
+                    RendererName = engine.RendererName;
+                    Showing = engine.Showing;
+                    double wait = engine.Wait();
                     if (wait > 0.001) Thread.Sleep((int)(wait * 1000));
                 }
             }
@@ -295,9 +147,9 @@ namespace AsciiSS
             }
             finally
             {
-                if (playing != null) playing.Stopped();
-                Drop();
+                engine?.Dispose();
                 gl?.Dispose();
+                if (ctx != IntPtr.Zero) Wgl.Destroy(ctx);
                 Native.ReleaseDC(hwnd, hdc);
             }
         }

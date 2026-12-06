@@ -11,7 +11,7 @@ using System.Threading;
 
 namespace AsciiSS.Reef
 {
-    public sealed class Music
+    public sealed class Music : IMusic
     {
         public static readonly Music Shared = new Music();
 

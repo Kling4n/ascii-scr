@@ -1,0 +1,120 @@
+# The macOS screen saver, built and tried on GitHub's Macs. Unlike a Mac reached over ssh,
+# they have someone logged in at a screen, so the .saver gets a real window. The pictures,
+# the logs and the built .saver are the run's artifacts.
+name: macOS
+
+on:
+  push:
+    branches: [cross-platform]
+    paths:
+      - core/**
+      - unix/src/**
+      - unix/AsciiSS.Unix.csproj
+      - mac/**
+      - Tools/host/**
+      - Sources/AsciiReef/Music.swift
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  saver:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple silicon, and Intel for the other half of the universal .saver
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: The machine
+        run: |
+          sw_vers
+          uname -m
+          system_profiler SPDisplaysDataType || true
+          mkdir -p out
+
+      - name: Build the .saver (arm64 and x86_64) and the test host
+        run: make saver build/host
+
+      - name: Build the command line for this Mac
+        run: make build/cli/asciiss
+
+      - name: In a window, on the graphics card
+        continue-on-error: true
+        run: build/host build/AsciiSS.saver --frames 30 --timeout 60
+
+      - name: In a window, with the software renderer
+        continue-on-error: true
+        env:
+          ASCIISS_SOFTWARE: '1'
+        run: build/host build/AsciiSS.saver --frames 10 --timeout 120
+
+      - name: As the thumbnail in System Settings
+        continue-on-error: true
+        run: build/host build/AsciiSS.saver --preview --frames 30 --timeout 60
+
+      - name: Pictures drawn by the .saver
+        continue-on-error: true
+        run: |
+          for anim in reef shadertoy; do
+            # the picture is taken 3 s in; with the software renderer the frames may not all come in time
+            ASCIISS_SNAP="$PWD/out/saver-$anim.png" ASCIISS_ANIM=$anim ASCIISS_SEED=42 \
+              build/host build/AsciiSS.saver --frames 120 --timeout 45 || true
+            test -f "out/saver-$anim.png" || echo "::warning::the .saver drew no picture of $anim"
+          done
+          ls -l out
+
+      - name: The .saver's window on the screen
+        continue-on-error: true
+        run: |
+          build/host build/AsciiSS.saver &
+          host=$!
+          sleep 8
+          screencapture -x out/screen.png || echo "::warning::screencapture failed"
+          kill $host || true
+
+      - name: Pictures with no window
+        continue-on-error: true
+        run: |
+          for anim in reef shadertoy; do
+            build/cli/asciiss -anim $anim -seed 42 -snap "$PWD/out/still-$anim.png" 5 1920x1080
+          done
+          build/cli/asciiss -software -anim reef -seed 42 -snap "$PWD/out/still-reef-software.png" 5 1280x720
+          build/cli/asciiss frame "$PWD/out/frame-cpu.png" 1280x720 5
+
+      - name: Options
+        continue-on-error: true
+        run: |
+          build/host build/AsciiSS.saver --options --picture "$PWD/out/options.png" &
+          host=$!
+          sleep 2
+          screencapture -x out/options-screen.png || echo "::warning::screencapture failed"
+          wait $host
+
+      - name: Logs and the .saver
+        if: always()
+        run: |
+          cp "$HOME/Library/Application Support/AsciiSS/AsciiSS.log" out/ || true
+          log show --last 45m --info --debug --predicate 'subsystem == "io.github.em0g.asciiss"' > out/system.log || true
+          make zip && cp build/AsciiSS.saver.zip out/ || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: saver-${{ matrix.os }}
+          path: mac/out

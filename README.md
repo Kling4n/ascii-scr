@@ -6,26 +6,29 @@
 <h1 align="center">ASCII screen saver</h1>
 
 <p align="center">
-  A screen saver for Windows with animations drawn in text characters, shown on a simulated picture tube.<br>
+  A screen saver for Windows, Linux and macOS with animations drawn in text characters, shown on a simulated picture tube.<br>
   The coral reef from <a href="https://github.com/a0s/ascii-reef">ASCII Reef</a>, shaders from
   <a href="https://www.shadertoy.com">Shadertoy</a>, and the picture tube's settings from
   <a href="https://github.com/Swordfish90/cool-retro-term">cool-retro-term</a>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download AsciiSS.scr</b></a>
-  &nbsp;·&nbsp; <a href="#install">Install</a>
+  <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download</b></a> for Windows, Linux and macOS
+  &nbsp;·&nbsp; Install on <a href="#windows">Windows</a>, <a href="#linux">Linux</a>, <a href="#macos">macOS</a>
   &nbsp;·&nbsp; <a href="windows/README.md">Full documentation</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512BD4" alt=".NET Framework 4.8">
+  <img src="https://img.shields.io/badge/Linux-X11%20%7C%20XScreenSaver-FCC624" alt="Linux with X11 and XScreenSaver">
+  <img src="https://img.shields.io/badge/macOS-13%2B-000000" alt="macOS 13 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT license"></a>
 </p>
 
-The screen saver and its settings panel are in Swedish. Where this page names something
-in the program, the Swedish name comes first, with the English in brackets.
+The screen saver and its settings are in Swedish. Where this page names something in the
+program, the Swedish name comes first, with the English in brackets. The animations, the
+picture tube and the settings are the same on all three systems; what differs is where
+the settings are changed and how the screen saver is installed.
 
 ## Animations
 
@@ -104,16 +107,22 @@ imported as JSON.
   </tr>
 </table>
 
-## The settings panel
+## Settings
 
 ![The settings panel, with its pages on the left, the settings in the middle and a preview on the right](windows/docs/panel.png)
 
-The pages are on the left: General, the picture tube with five pages under it, and a page
-for each animation. On the right, every change shows at once in a preview, even before
-you save it. **Provkör i helskärm** (try in full screen) starts the screen saver with the
-settings as they stand.
+On Windows every setting is in the settings panel. Its pages are on the left: General,
+the picture tube with five pages under it, and a page for each animation. On the right,
+every change shows at once in a preview, even before you save it. **Provkör i helskärm**
+(try in full screen) starts the screen saver with the settings as they stand.
+
+On Linux, XScreenSaver's settings dialog has the most used ones, and on macOS **Options…**
+in System Settings does. All of them are in a settings file there, which `asciiss list`
+describes, and your own picture-tube profiles go in it too.
 
 ## Install
+
+### Windows
 
 1. Download `AsciiSS.scr` from [Releases](https://github.com/em0g/ascii-scr/releases/latest).
 2. Right-click the file and choose **Install**. You can also copy it to
@@ -128,20 +137,122 @@ It needs .NET Framework 4.8, which comes with Windows 10 and 11, and OpenGL 2.1 
 picture tube. Shadertoy needs OpenGL 3.3. Without OpenGL the animations are drawn on the
 processor, but without the picture tube's effects.
 
-## Build
+To build it yourself, run `dotnet build -c Release` in `windows`. The result is
+`windows\bin\Release\net48\AsciiSS.exe`, which is copied to `windows\dist\AsciiSS.scr`.
 
-```powershell
-cd windows
-dotnet build -c Release
+### Linux
+
+On Linux it is a program for X11, and a screen saver for
+[XScreenSaver](https://www.jwz.org/xscreensaver/). It needs OpenGL 3.3, which Mesa has,
+fontconfig, ICU, and glibc 2.35 or later.
+
+Download `asciiss-…-linux-x64.tar.gz`, or `-linux-arm64`, from
+[Releases](https://github.com/em0g/ascii-scr/releases/latest), and install it:
+
+```sh
+tar xzf asciiss-*-linux-x64.tar.gz
+cd asciiss-*-linux-x64
+sudo install -m755 asciiss /usr/local/bin/
+sudo install -m644 asciiss.xml /usr/share/xscreensaver/config/   # XScreenSaver's settings for it
+sh xscreensaver-add.sh                                          # puts it in your own list, in ~/.xscreensaver
 ```
 
-The result is `windows\bin\Release\net48\AsciiSS.exe`, which is copied to
-`windows\dist\AsciiSS.scr`.
+To build it from source instead, you need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) and gcc or clang, because the program
+is compiled to native code:
 
-[windows/README.md](windows/README.md) has the rest: every setting of the picture tube and
-what it is called in cool-retro-term, the command line for trying things out, how
-shaders are fetched and what works in them, and how to add an animation of your own. The
-panel, the registry and the command line then work for it without any more code.
+```sh
+git clone https://github.com/em0g/ascii-scr.git
+cd ascii-scr/unix
+make
+sudo make install     # /usr/local/bin/asciiss, and XScreenSaver's settings for it
+make xscreensaver     # puts it in your own list, in ~/.xscreensaver
+```
+
+Then choose *ASCII-skärmsläckare* in `xscreensaver-settings`. Its **Settings** dialog has
+the animation, the picture-tube profile, the shader and the tube's main effects. Adding it
+to your list needs `~/.xscreensaver`, which `xscreensaver-settings` writes once you have
+changed a setting in it.
+
+It also runs on its own:
+
+| Command | What it does |
+|---|---|
+| `asciiss` | full screen, until a key, a click or the mouse moves |
+| `asciiss -window` | in a window; Esc or q closes it |
+| `asciiss -root` | on the desktop's root window, as XScreenSaver runs it |
+| `asciiss config` | writes every setting to `~/.config/asciiss/settings.ini` and says where it is |
+| `asciiss list` | every setting, its value and what it can be |
+| `asciiss help` | the rest, such as `-anim shadertoy`, `-profile "Grön fosfor"` and `-set tube.bloom=0.8` |
+
+There is no music on Linux. Without a C compiler, `make AOT=0` builds a program that
+carries .NET with it instead.
+
+### macOS
+
+On macOS it is a `.saver` for System Settings, for Apple silicon and Intel, on macOS 13
+or later.
+
+Download `AsciiSS.saver.zip` from
+[Releases](https://github.com/em0g/ascii-scr/releases/latest) and unpack it. The `.saver`
+is not notarized by Apple, so macOS will not open it as it comes from the web. Take away
+the mark the download put on it first, in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine ~/Downloads/AsciiSS.saver
+```
+
+Then double-click `AsciiSS.saver` to install it.
+
+To build it from source instead, you need the Xcode Command Line Tools
+(`xcode-select --install`) and the [.NET 10 SDK](https://dotnet.microsoft.com/download):
+
+```sh
+git clone https://github.com/em0g/ascii-scr.git
+cd ascii-scr/mac
+make install          # into ~/Library/Screen Savers
+```
+
+Either way, then open **System Settings → Wallpaper → Screen Saver…**, choose **Custom**, and pick
+*ASCII-skärmsläckare* under **Other** at the bottom of the list. On macOS 13 it is
+**System Settings → Screen Saver**.
+
+**Options…** opens a small window. It has the animation, the picture-tube profile, the
+shader, whether the shaders take turns, and the reef's music and status line. The rest is
+in the settings file, which **Visa inställningsfilen** (show the settings file) shows in
+Finder. Because macOS runs screen savers in a sandbox, the file is in its container, under
+`~/Library/Containers`.
+
+The picture tube is drawn with OpenGL 4.1. Where the graphics card cannot be used, Apple's
+software renderer draws it instead, more slowly.
+
+The `.saver` is signed ad hoc and not notarized. A copy you build yourself opens without
+a warning; a downloaded one needs the `xattr` command above.
+
+Other things `make` can do in `mac`:
+
+| Command | What it does |
+|---|---|
+| `make run` | opens the screen saver in a window |
+| `make still` | builds the command line and writes a picture of the reef to `build/still-reef.png`, with no window (`ANIM=shadertoy` for a shader) |
+| `make uninstall` | removes it again |
+
+## The code
+
+| Folder | What is in it |
+|---|---|
+| `core/` | the animations, the picture tube, the renderers and the settings, the same on every system |
+| `windows/` | the Windows screen saver and its settings panel (.NET Framework 4.8) |
+| `unix/` | the Linux program, which also serves as the engine of the macOS screen saver (.NET 10, compiled to native code) |
+| `mac/` | the macOS `.saver`, in Swift, which draws with that engine |
+| `Sources/` | the original ASCII Reef for macOS, with its README in [README.macos.md](README.macos.md) |
+
+[windows/README.md](windows/README.md) has the rest:
+- every setting of the picture tube, and what it is called in cool-retro-term
+- the command line for trying things out
+- how shaders are fetched, and what works in them
+- how to add an animation of your own. Every system's settings and command line then work
+  for it without any more code.
 
 The clips on this page were recorded with the screen saver's own `/record`. The characters
 are at size 1.3, and the static noise, flickering and glow line are off to keep the files
@@ -152,14 +263,15 @@ smaller.
 - **[ASCII Reef](https://github.com/a0s/ascii-reef)** by a0s (MIT): the reef, the fish,
   the crab, the anemone and the music. This repository is a fork of ASCII Reef. The
   original for macOS is still in `Sources/`, and its README is in
-  [README.macos.md](README.macos.md).
+  [README.macos.md](README.macos.md). The macOS version here plays the music with the
+  original's player, and is run by macOS the way the original found out.
 - **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** by Filippo
   Scognamiglio (Swordfish90): the picture tube. Its settings and techniques come from
   there, but the code is written anew for this program, because cool-retro-term is GPL.
 - **[Shadertoy](https://www.shadertoy.com)**: *The Universe Within* by Martijn Steinrucken
   (CC BY-NC-SA 3.0), *Star Nest* by Pablo Roman Andrioli (MIT), *The Big Bang*
   (CC BY-NC-SA 3.0, Shadertoy's default) and *1202 B1 (Romanesco)* by metaglsl
-  (CC BY-NC-SA 4.0). They are kept in `windows/src/Animations/Shadertoy/Shaders`, with
+  (CC BY-NC-SA 4.0). They are kept in `core/Animations/Shadertoy/Shaders`, with
   their authors' own words at the top, or who made them and under what license. Shapes,
   Tunnel, Plasma and Sea at sunset were written for the screen saver.
 

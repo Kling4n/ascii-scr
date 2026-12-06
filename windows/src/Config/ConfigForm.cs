@@ -585,10 +585,17 @@ namespace AsciiSS
             row.Parts = new Control[] { label, combo };
         }
 
+        /// <summary>The control for an option that has one of its own, by its section and key.</summary>
+        static Func<Values, Action, (Control Control, Action Show)> Maker(Values v, CustomOption k)
+        {
+            if (v.Section.Id == "shadertoy" && k.Key == "shader") return Shadertoy.ShaderPicker.Make;
+            throw new InvalidOperationException("no control for " + v.Section.Id + "." + k.Key);
+        }
+
         /// <summary>An option with a control its animation makes, across the page.</summary>
         void CustomRow(TableLayoutPanel t, Row row, CustomOption k)
         {
-            var (control, show) = k.Make(row.Values, () =>
+            var (control, show) = Maker(row.Values, k)(row.Values, () =>
             {
                 if (!loading) Changed();
             });

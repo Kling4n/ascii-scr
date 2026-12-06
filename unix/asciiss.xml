@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The ASCII screen saver's settings in XScreenSaver. What is not here is in the
+     settings file (asciiss config says where it is); a setting changed here goes over it. -->
+<screensaver name="asciiss" _label="ASCII-skärmsläckare" gl="yes">
+
+  <command arg="-root"/>
+
+  <hgroup>
+    <vgroup>
+      <select id="anim">
+        <option id="saved"     _label="Animation: som i inställningsfilen"/>
+        <option id="reef"      _label="Revet"                arg-set="-anim reef"/>
+        <option id="shadertoy" _label="Shadertoy"            arg-set="-anim shadertoy"/>
+        <option id="random"    _label="Slumpa"               arg-set="-anim random"/>
+        <option id="cycle"     _label="Turas om"             arg-set="-anim cycle"/>
+      </select>
+
+      <select id="profile">
+        <option id="saved"     _label="Bildrör: som i inställningsfilen"/>
+        <option id="standard"  _label="Standard"             arg-set="-profile Standard"/>
+        <option id="green"     _label="Grön fosfor"          arg-set="-profile 'Grön fosfor'"/>
+        <option id="amber"     _label="Bärnsten"             arg-set="-profile Bärnsten"/>
+        <option id="white"     _label="Vit fosfor"           arg-set="-profile 'Vit fosfor'"/>
+        <option id="tv"        _label="Gammal färg-tv"       arg-set="-profile 'Gammal färg-tv'"/>
+        <option id="pixel"     _label="Pixlig"               arg-set="-profile Pixlig"/>
+        <option id="flat"      _label="Ren bild"             arg-set="-flat"/>
+      </select>
+
+      <select id="shader">
+        <option id="saved"     _label="Shader: som i inställningsfilen"/>
+        <option id="former"    _label="Former"               arg-set="-set shadertoy.shader=former"/>
+        <option id="tunnel"    _label="Tunnel"               arg-set="-set shadertoy.shader=tunnel"/>
+        <option id="plasma"    _label="Plasma"               arg-set="-set shadertoy.shader=plasma"/>
+        <option id="hav"       _label="Hav i solnedgång"     arg-set="-set shadertoy.shader=hav"/>
+        <option id="universe"  _label="The Universe Within"  arg-set="-set shadertoy.shader=universe-within"/>
+        <option id="star"      _label="Star Nest"            arg-set="-set shadertoy.shader=star-nest"/>
+        <option id="bigbang"   _label="The Big Bang"         arg-set="-set shadertoy.shader=big-bang"/>
+        <option id="romanesco" _label="1202 B1 (Romanesco)"  arg-set="-set shadertoy.shader=romanesco"/>
+      </select>
+
+      <boolean id="rotate" _label="Visa alla shaders i tur och ordning" arg-set="-set shadertoy.rotate=1"/>
+      <boolean id="nofish" _label="Ingen fisk"   arg-set="-set reef.fish=0"/>
+      <boolean id="nocrab" _label="Ingen krabba" arg-set="-set reef.crab=0"/>
+      <boolean id="nohud"  _label="Ingen statusrad" arg-set="-set reef.hud=0"/>
+
+      <select id="fps">
+        <option id="30" _label="30 bilder per sekund"/>
+        <option id="20" _label="20 bilder per sekund" arg-set="-set tube.fps=20"/>
+        <option id="60" _label="60 bilder per sekund" arg-set="-set tube.fps=60"/>
+      </select>
+    </vgroup>
+
+    <vgroup>
+      <number id="bloom" type="slider" arg="-set tube.bloom=%" _label="Glöd"
+              _low-label="Ingen" _high-label="Mycket" low="0.0" high="1.0" default="0.6"/>
+      <number id="burnIn" type="slider" arg="-set tube.burnIn=%" _label="Efterglöd"
+              _low-label="Ingen" _high-label="Lång" low="0.0" high="1.0" default="0.4"/>
+      <number id="noise" type="slider" arg="-set tube.staticNoise=%" _label="Brus"
+              _low-label="Inget" _high-label="Mycket" low="0.0" high="1.0" default="0.1"/>
+      <number id="flicker" type="slider" arg="-set tube.flickering=%" _label="Flimmer"
+              _low-label="Inget" _high-label="Mycket" low="0.0" high="1.0" default="0.1"/>
+      <number id="rgb" type="slider" arg="-set tube.rgbShift=%" _label="Färgförskjutning"
+              _low-label="Ingen" _high-label="Mycket" low="0.0" high="1.0" default="0.15"/>
+      <number id="frame" type="slider" arg="-set tube.frameSize=%" _label="Ram"
+              _low-label="Ingen" _high-label="Bred" low="0.0" high="1.0" default="0.0"/>
+      <number id="radius" type="slider" arg="-set tube.radius=%" _label="Hörnradie"
+              _low-label="Raka" _high-label="Runda" low="0.0" high="1.0" default="0.0"/>
+      <number id="size" type="slider" arg="-set tube.fontScaling=%" _label="Teckenstorlek"
+              _low-label="Små" _high-label="Stora" low="0.6" high="1.6" default="1.0"/>
+    </vgroup>
+  </hgroup>
+
+  <_description>
+Animationer ritade med tecken, på ett gammalt bildrör: ett korallrev med fisk och en
+krabba, och shaders från Shadertoy översatta till tecken.
+
+Fler inställningar, och egna profiler, i inställningsfilen; "asciiss config" säger var
+den är och "asciiss list" vad som går att ställa in.
+
+https://github.com/em0g/ascii-scr
+
+ASCII Reef av a0s; bildröret efter cool-retro-term av Filippo Scognamiglio; 2026.
+  </_description>
+</screensaver>

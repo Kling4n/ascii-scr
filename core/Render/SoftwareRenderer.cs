@@ -3,9 +3,6 @@
 // frames to files. It has the picture tube's colours and brightness, but none of its
 // effects. From the ASCII Reef port.
 using System;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace AsciiSS
@@ -145,23 +142,6 @@ namespace AsciiSS
                     pixels[o + x] = unchecked((int)0xFF000000) | (ir << 16) | (ig << 8) | ib;
                 }
             });
-        }
-
-        public static void SavePng(int[] pixels, int w, int h, string path)
-        {
-            using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppRgb))
-            {
-                var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
-                try
-                {
-                    for (int y = 0; y < h; y++) Marshal.Copy(pixels, y * w, data.Scan0 + y * data.Stride, w);
-                }
-                finally
-                {
-                    bmp.UnlockBits(data);
-                }
-                bmp.Save(path, ImageFormat.Png);
-            }
         }
     }
 }

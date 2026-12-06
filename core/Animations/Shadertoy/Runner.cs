@@ -3,103 +3,57 @@
 // float textures in Shadertoy's order (A, B, C, D, then Image), each reading the
 // others as they stand at that moment, and the Image pass read back for the
 // characters. The OpenGL is the screen saver's own where it draws with OpenGL, or a
-// hidden context of the scene's own where it draws on the CPU.
+// hidden context of the scene's own where it draws on the CPU. The shaders are compiled
+// as GLSL 3.30 core, which every platform has.
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace AsciiSS.Shadertoy
 {
-    /// <summary>The entry points a shader needs beyond those of the picture tube.</summary>
-    sealed class Ext
-    {
-        [UnmanagedFunctionPointer(CallingConvention.StdCall)] public delegate void UniformFvD(int loc, int count, float[] v);
-
-        public UniformFvD Uniform1fv, Uniform3fv;
-        public GL.UintD GenerateMipmap, DeleteProgram, DeleteShader;
-
-        public bool Complete => Uniform1fv != null && Uniform3fv != null && GenerateMipmap != null && DeleteProgram != null && DeleteShader != null;
-
-        public static Ext Load() => new Ext
-        {
-            Uniform1fv = GL.Proc<UniformFvD>("glUniform1fv"),
-            Uniform3fv = GL.Proc<UniformFvD>("glUniform3fv"),
-            GenerateMipmap = GL.Proc<GL.UintD>("glGenerateMipmap") ?? GL.Proc<GL.UintD>("glGenerateMipmapEXT"),
-            DeleteProgram = GL.Proc<GL.UintD>("glDeleteProgram"),
-            DeleteShader = GL.Proc<GL.UintD>("glDeleteShader"),
-        };
-    }
-
-    /// <summary>OpenGL for a shader scene on the calling thread: the context already current there,
-    /// or a hidden one of its own.</summary>
+    /// <summary>OpenGL for a shader scene on the calling thread: the renderer's context where the
+    /// screen is drawn with OpenGL, or one of the scene's own from the platform.</summary>
     sealed class Gpu : IDisposable
     {
-        [DllImport("opengl32.dll")] static extern IntPtr wglGetCurrentContext();
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        static extern IntPtr CreateWindowEx(int exStyle, string cls, string name, int style, int x, int y, int w, int h,
-                                            IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
-        [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr hwnd);
-
-        readonly IntPtr wnd, dc, ctx;
+        readonly IGlContext own;
         public readonly GlApi Api;
-        public readonly Ext X;
-        public readonly string Version;
+        public string Version => Api.Version + ", " + Api.Renderer;
 
-        Gpu(IntPtr wnd, IntPtr dc, IntPtr ctx)
+        Gpu(GlApi api, IGlContext own)
         {
-            this.wnd = wnd;
-            this.dc = dc;
-            this.ctx = ctx;
-            Api = GlApi.Load();
-            X = Ext.Load();
-            Version = GL.GetString(GL.VERSION) + ", " + GL.GetString(GL.RENDERER);
+            Api = api;
+            this.own = own;
         }
 
         public static Gpu Get(out string error)
         {
             error = null;
             Gpu g;
-            if (wglGetCurrentContext() != IntPtr.Zero)
+            if (GlApi.Current != null)
             {
-                g = new Gpu(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                g = new Gpu(GlApi.Current, null);
             }
             else
             {
-                IntPtr wnd = CreateWindowEx(0, "STATIC", "AsciiSS shader", Native.WS_POPUP, 0, 0, 16, 16, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                if (wnd == IntPtr.Zero)
+                IGlContext c = null;
+                try
                 {
-                    error = "no window for OpenGL";
+                    c = Platform.HiddenGl();
+                }
+                catch (Exception e)
+                {
+                    error = e.Message;
+                }
+                if (c == null)
+                {
+                    error = error ?? "no OpenGL from the graphics card";
                     return null;
                 }
-                IntPtr dc = Native.GetDC(wnd);
-                var pfd = new Native.PIXELFORMATDESCRIPTOR
-                {
-                    nSize = (ushort)Marshal.SizeOf(typeof(Native.PIXELFORMATDESCRIPTOR)),
-                    nVersion = 1,
-                    dwFlags = Native.PFD_DRAW_TO_WINDOW | Native.PFD_SUPPORT_OPENGL | Native.PFD_DOUBLEBUFFER,
-                    cColorBits = 32,
-                };
-                int pf = Native.ChoosePixelFormat(dc, ref pfd);
-                var got = new Native.PIXELFORMATDESCRIPTOR();
-                if (pf != 0) Native.DescribePixelFormat(dc, pf, (uint)Marshal.SizeOf(typeof(Native.PIXELFORMATDESCRIPTOR)), ref got);
-                IntPtr ctx = IntPtr.Zero;
-                if (pf == 0 || ((got.dwFlags & Native.PFD_GENERIC_FORMAT) != 0 && (got.dwFlags & Native.PFD_GENERIC_ACCELERATED) == 0)
-                    || !Native.SetPixelFormat(dc, pf, ref pfd) || (ctx = GL.wglCreateContext(dc)) == IntPtr.Zero || !GL.wglMakeCurrent(dc, ctx))
-                {
-                    if (ctx != IntPtr.Zero) GL.wglDeleteContext(ctx);
-                    Native.ReleaseDC(wnd, dc);
-                    DestroyWindow(wnd);
-                    error = "no OpenGL from the graphics card";
-                    return null;
-                }
-                g = new Gpu(wnd, dc, ctx);
+                g = new Gpu(c.Api, c);
             }
-            if (!g.Api.HasShaders || !g.Api.HasFramebuffers || !g.X.Complete)
+            if (!g.Api.HasShadertoy)
             {
                 error = "OpenGL " + g.Version + " is too old for shaders";
                 g.Dispose();
@@ -108,16 +62,8 @@ namespace AsciiSS.Shadertoy
             return g;
         }
 
-        public void Dispose()
-        {
-            if (ctx == IntPtr.Zero) return;
-            GL.wglMakeCurrent(IntPtr.Zero, IntPtr.Zero);
-            GL.wglDeleteContext(ctx);
-            Native.ReleaseDC(wnd, dc);
-            DestroyWindow(wnd);
-        }
+        public void Dispose() => own?.Dispose();
     }
-
     /// <summary>A shader that would not compile, with what the driver said.</summary>
     sealed class ShaderError : Exception
     {
@@ -126,8 +72,7 @@ namespace AsciiSS.Shadertoy
 
     sealed class Runner : IDisposable
     {
-        const uint FLOAT = 0x1406, RGBA32F = 0x8814, REPEAT = 0x2901, LINEAR_MIPMAP_LINEAR = 0x2703;
-        const string Vertex = "#version 330 compatibility\nvoid main() { gl_Position = gl_Vertex; }\n";
+        const string Vertex = "#version 330 core\nin vec2 aPos;\nvoid main() { gl_Position = vec4(aPos, 0.0, 1.0); }\n";
 
         sealed class Prog
         {
@@ -185,7 +130,7 @@ namespace AsciiSS.Shadertoy
             }
             finally
             {
-                r.gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                r.gl.BindFramebuffer(GL.FRAMEBUFFER, r.gl.Screen);
                 r.gl.UseProgram(0);
                 r.gl.ActiveTexture(GL.TEXTURE0);
             }
@@ -210,11 +155,11 @@ namespace AsciiSS.Shadertoy
                 var b = new Buffer { Mipmaps = order.SelectMany(p => p.Inputs).Any(i => i.Type == "buffer" && i.Source == l && i.Filter == "mipmap") };
                 for (int k = 0; k < 2; k++)
                 {
-                    b.T[k] = GlTarget.Make(gl, W, H, RGBA32F) ?? GlTarget.Make(gl, W, H, GL.RGBA16F)
+                    b.T[k] = GlTarget.Make(gl, W, H, GL.RGBA32F) ?? GlTarget.Make(gl, W, H, GL.RGBA16F)
                         ?? throw new ShaderError("Grafikkortet kan inte rita i flyttalstexturer, som buffertarna behöver.");
                     b.T[k].Bind(gl);
-                    GL.glClearColor(0, 0, 0, 0);
-                    GL.glClear(GL.COLOR_BUFFER_BIT);
+                    gl.ClearColor(0, 0, 0, 0);
+                    gl.Clear(GL.COLOR_BUFFER_BIT);
                 }
                 buffers[l] = b;
             }
@@ -240,7 +185,7 @@ namespace AsciiSS.Shadertoy
         uint Compile(Pass pass, string common, string name)
         {
             var src = new StringBuilder();
-            src.Append("#version 330 compatibility\n#define HW_PERFORMANCE 1\nprecision highp float;\nprecision highp int;\n");
+            src.Append("#version 330 core\n#define HW_PERFORMANCE 1\nprecision highp float;\nprecision highp int;\n");
             src.Append("uniform vec3 iResolution;\nuniform float iTime;\nuniform float iTimeDelta;\nuniform float iFrameRate;\nuniform int iFrame;\n");
             src.Append("uniform float iChannelTime[4];\nuniform vec3 iChannelResolution[4];\nuniform vec4 iMouse;\nuniform vec4 iDate;\nuniform float iSampleRate;\n");
             for (int c = 0; c < 4; c++) src.Append("uniform " + Sampler(pass, c) + " iChannel" + c + ";\n");
@@ -251,32 +196,14 @@ namespace AsciiSS.Shadertoy
 
             uint Stage(uint type, string code, string what)
             {
-                uint sh = gl.CreateShader(type);
-                gl.ShaderSource(sh, 1, new[] { code }, null);
-                gl.CompileShader(sh);
-                gl.GetShaderiv(sh, GL.COMPILE_STATUS, out int ok);
-                if (ok != 0) return sh;
-                var log = new StringBuilder(16384);
-                gl.GetShaderInfoLog(sh, log.Capacity, out _, log);
-                gpu.X.DeleteShader(sh);
-                throw new ShaderError(what + ":\n" + Tidy(log.ToString()));
+                uint sh = gl.CompileShader(type, code, out string log);
+                if (sh == 0) throw new ShaderError(what + ":\n" + Tidy(log));
+                return sh;
             }
             uint vs = Stage(GL.VERTEX_SHADER, Vertex, "Hörnshadern");
             uint fs = Stage(GL.FRAGMENT_SHADER, src.ToString(), name);
-            uint prog = gl.CreateProgram();
-            gl.AttachShader(prog, vs);
-            gl.AttachShader(prog, fs);
-            gl.LinkProgram(prog);
-            gpu.X.DeleteShader(vs);
-            gpu.X.DeleteShader(fs);
-            gl.GetProgramiv(prog, GL.LINK_STATUS, out int linked);
-            if (linked == 0)
-            {
-                var log = new StringBuilder(16384);
-                gl.GetProgramInfoLog(prog, log.Capacity, out _, log);
-                gpu.X.DeleteProgram(prog);
-                throw new ShaderError(name + " gick inte att länka:\n" + Tidy(log.ToString()));
-            }
+            uint prog = gl.LinkProgram(vs, fs, out string linkLog);
+            if (prog == 0) throw new ShaderError(name + " gick inte att länka:\n" + Tidy(linkLog));
             return prog;
         }
 
@@ -300,14 +227,12 @@ namespace AsciiSS.Shadertoy
 
         Texture Upload(int w, int h, byte[] rgba, bool mipmaps)
         {
-            var ids = new uint[1];
-            GL.glGenTextures(1, ids);
-            GL.glBindTexture(GL.TEXTURE_2D, ids[0]);
-            GL.glTexImage2D(GL.TEXTURE_2D, 0, (int)GL.RGBA8, w, h, 0, GL.RGBA, GL.UNSIGNED_BYTE, rgba);
-            if (mipmaps) gpu.X.GenerateMipmap(GL.TEXTURE_2D);
-            return new Texture { Id = ids[0], W = w, H = h };
+            uint id = gl.GenTexture();
+            gl.BindTexture(GL.TEXTURE_2D, id);
+            gl.TexImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, w, h, GL.RGBA, GL.UNSIGNED_BYTE, rgba);
+            if (mipmaps) gl.GenerateMipmap(GL.TEXTURE_2D);
+            return new Texture { Id = id, W = w, H = h };
         }
-
         /// <summary>Noise in all four channels, the same every time for the same name: in place of
         /// Shadertoy's noise textures, and of any texture that is not in the library.</summary>
         static byte[] Noise(int size, string name)
@@ -336,32 +261,13 @@ namespace AsciiSS.Shadertoy
             {
                 try
                 {
-                    using (var bmp = new Bitmap(file))
+                    var img = Platform.LoadImage(file);
+                    if (img != null)
                     {
-                        int w = bmp.Width, h = bmp.Height;
-                        var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-                        var row = new byte[w * 4];
-                        var rgba = new byte[w * h * 4];
-                        try
-                        {
-                            for (int y = 0; y < h; y++)
-                            {
-                                Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, row.Length);
-                                // OpenGL's first row is the bottom of the picture as Shadertoy samples it, with vflip
-                                int o = (i.Flip ? h - 1 - y : y) * w * 4;
-                                for (int x = 0; x < w; x++)
-                                {
-                                    rgba[o + x * 4] = row[x * 4 + 2];
-                                    rgba[o + x * 4 + 1] = row[x * 4 + 1];
-                                    rgba[o + x * 4 + 2] = row[x * 4];
-                                    rgba[o + x * 4 + 3] = row[x * 4 + 3];
-                                }
-                            }
-                        }
-                        finally
-                        {
-                            bmp.UnlockBits(data);
-                        }
+                        int w = img.Width, h = img.Height, row = w * 4;
+                        var rgba = new byte[row * h];
+                        // OpenGL's first row is the bottom of the picture as Shadertoy samples it, with vflip
+                        for (int y = 0; y < h; y++) System.Buffer.BlockCopy(img.Rgba, y * row, rgba, (i.Flip ? h - 1 - y : y) * row, row);
                         t = Upload(w, h, rgba, true);
                     }
                 }
@@ -377,13 +283,13 @@ namespace AsciiSS.Shadertoy
 
         void Sample(Input i, bool mipmaps)
         {
-            int min = i.Filter == "nearest" ? GL.NEAREST : i.Filter == "mipmap" && mipmaps ? (int)LINEAR_MIPMAP_LINEAR : GL.LINEAR;
+            int min = i.Filter == "nearest" ? GL.NEAREST : i.Filter == "mipmap" && mipmaps ? GL.LINEAR_MIPMAP_LINEAR : GL.LINEAR;
             int mag = i.Filter == "nearest" ? GL.NEAREST : GL.LINEAR;
-            int wrap = i.Wrap == "repeat" ? (int)REPEAT : GL.CLAMP_TO_EDGE;
-            GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, min);
-            GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, mag);
-            GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, wrap);
-            GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, wrap);
+            int wrap = i.Wrap == "repeat" ? GL.REPEAT : GL.CLAMP_TO_EDGE;
+            gl.TexParameter(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, min);
+            gl.TexParameter(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, mag);
+            gl.TexParameter(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, wrap);
+            gl.TexParameter(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, wrap);
         }
 
         // ---------------------------------------------------------------- drawing
@@ -417,11 +323,11 @@ namespace AsciiSS.Shadertoy
                         int w = 0, h = 0;
                         if (input == null || input.Type == "cubemap" || input.Type == "volume")
                         {
-                            GL.glBindTexture(GL.TEXTURE_2D, black.Id);
+                            gl.BindTexture(GL.TEXTURE_2D, black.Id);
                         }
                         else if (input.Type == "buffer" && buffers.TryGetValue(input.Source, out Buffer b))
                         {
-                            GL.glBindTexture(GL.TEXTURE_2D, b.Current.Texture);
+                            gl.BindTexture(GL.TEXTURE_2D, b.Current.Texture);
                             Sample(input, b.Mipmaps);
                             w = W;
                             h = H;
@@ -429,7 +335,7 @@ namespace AsciiSS.Shadertoy
                         else if (input.Type == "texture")
                         {
                             var tex = TextureFor(input);
-                            GL.glBindTexture(GL.TEXTURE_2D, tex.Id);
+                            gl.BindTexture(GL.TEXTURE_2D, tex.Id);
                             Sample(input, true);
                             w = tex.W;
                             h = tex.H;
@@ -437,7 +343,7 @@ namespace AsciiSS.Shadertoy
                         else
                         {
                             // the keyboard, sound, a camera: nothing here
-                            GL.glBindTexture(GL.TEXTURE_2D, black.Id);
+                            gl.BindTexture(GL.TEXTURE_2D, black.Id);
                         }
                         gl.Uniform1i(At(p, "iChannel" + c), c);
                         channelRes[c * 3] = w;
@@ -455,10 +361,10 @@ namespace AsciiSS.Shadertoy
                     gl.Uniform4f(At(p, "iDate"), now.Year, now.Month - 1, now.Day, date);
                     gl.Uniform1f(At(p, "iSampleRate"), 44100);
                     int loc = At(p, "iChannelTime");
-                    if (loc >= 0) gpu.X.Uniform1fv(loc, 4, channelTime);
+                    if (loc >= 0) gl.Uniform1fv(loc, channelTime);
                     loc = At(p, "iChannelResolution");
-                    if (loc >= 0) gpu.X.Uniform3fv(loc, 4, channelRes);
-                    GL.FullQuad();
+                    if (loc >= 0) gl.Uniform3fv(loc, channelRes);
+                    gl.Quad();
 
                     if (writing != null)
                     {
@@ -466,19 +372,19 @@ namespace AsciiSS.Shadertoy
                         if (writing.Mipmaps)
                         {
                             gl.ActiveTexture(GL.TEXTURE0);
-                            GL.glBindTexture(GL.TEXTURE_2D, writing.Current.Texture);
-                            gpu.X.GenerateMipmap(GL.TEXTURE_2D);
+                            gl.BindTexture(GL.TEXTURE_2D, writing.Current.Texture);
+                            gl.GenerateMipmap(GL.TEXTURE_2D);
                         }
                     }
                 }
                 image.Bind(gl);
-                GL.glReadPixels(0, 0, W, H, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
+                gl.ReadPixels(0, 0, W, H, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
                 frame++;
                 return pixels;
             }
             finally
             {
-                gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
+                gl.BindFramebuffer(GL.FRAMEBUFFER, gl.Screen);
                 gl.UseProgram(0);
                 gl.ActiveTexture(GL.TEXTURE0);
             }
@@ -486,7 +392,7 @@ namespace AsciiSS.Shadertoy
 
         public void Dispose()
         {
-            foreach (var p in passes) gpu.X.DeleteProgram(p.Id);
+            foreach (var p in passes) gl.DeleteProgram(p.Id);
             passes.Clear();
             foreach (var b in buffers.Values)
             {
@@ -495,8 +401,8 @@ namespace AsciiSS.Shadertoy
             buffers.Clear();
             image?.Free(gl);
             image = null;
-            var ids = textures.Values.Select(t => t.Id).Concat(black != null ? new[] { black.Id } : new uint[0]).ToArray();
-            if (ids.Length > 0) GL.glDeleteTextures(ids.Length, ids);
+            foreach (var t in textures.Values) gl.DeleteTexture(t.Id);
+            if (black != null) gl.DeleteTexture(black.Id);
             textures.Clear();
             black = null;
         }

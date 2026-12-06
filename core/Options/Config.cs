@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Win32;
 
 namespace AsciiSS
 {
@@ -68,34 +67,14 @@ namespace AsciiSS
             return c;
         }
 
-        /// <summary>The settings of the separate Norrsken and ASCII Reef screen savers, where there
-        /// are some and nothing of this one's yet.</summary>
+        /// <summary>The defaults, with whatever the platform brings over from the programs this one
+        /// replaced (the separate Norrsken and ASCII Reef screen savers on Windows).</summary>
         static Config FromOldPrograms()
         {
             var c = Defaults();
             try
             {
-                void From(string keyPath, Values into, params (string from, string to)[] names)
-                {
-                    using (var key = Registry.CurrentUser.OpenSubKey(keyPath))
-                    {
-                        if (key == null) return;
-                        foreach (var (from, to) in names)
-                        {
-                            if (!(key.GetValue(from) is int v)) continue;
-                            switch (into.Section.Find(to))
-                            {
-                                case Toggle _: into.Set(to, v != 0); break;
-                                case Slider _: into.Set(to, v / 100f); break;
-                                case Choice _ when to == "legs": into.Set(to, v != 0 ? "outline" : "strokes"); break;
-                                case Choice _ when to == "rasterization": into.Set(to, v != 0 ? "scanlines" : "none"); break;
-                            }
-                        }
-                    }
-                }
-                From(@"Software\Norrsken", c.Tube, ("bloom", "bloom"), ("afterglow", "burnIn"), ("scanlines", "rasterization"));
-                From(@"Software\AsciiReef", c.Anims["reef"], ("music", "music"), ("volume", "volume"), ("hud", "hud"),
-                     ("lowest", "lowest"), ("fish", "fish"), ("crab", "crab"), ("outline", "legs"));
+                Platform.ImportOld?.Invoke(c);
             }
             catch (Exception e)
             {

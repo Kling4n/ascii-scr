@@ -1,4 +1,5 @@
-// A few lines about what went wrong, in %LOCALAPPDATA%\AsciiSS\AsciiSS.log.
+// A few lines about what went wrong, in AsciiSS.log in the program's data folder
+// (%LOCALAPPDATA%\AsciiSS on Windows).
 using System;
 using System.IO;
 
@@ -8,11 +9,14 @@ namespace AsciiSS
     {
         static readonly object Gate = new object();
 
+        /// <summary>Also to standard error, for a program run from a terminal.</summary>
+        public static bool Echo;
+
         public static string Folder
         {
             get
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AsciiSS");
+                string dir = Platform.DataFolder;
                 Directory.CreateDirectory(dir);
                 return dir;
             }
@@ -22,6 +26,7 @@ namespace AsciiSS
         {
             try
             {
+                if (Echo) Console.Error.WriteLine(line);
                 lock (Gate)
                 {
                     string path = Path.Combine(Folder, "AsciiSS.log");
