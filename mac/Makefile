@@ -8,6 +8,9 @@
 #   make check          draw 30 frames without a window, full size and as the thumbnail
 #   make snap           a picture of what it draws, in build/snap.png (ANIM=shadertoy for that one)
 #   make options        what "Options…" opens
+#
+# SOFTWARE=1 with run, check, snap or options draws with Apple's software renderer only,
+# as on a Mac with no graphics card the saver can use (logged in over ssh, say).
 
 NAME      := AsciiSS
 SAVER     := build/$(NAME).saver
@@ -20,6 +23,9 @@ SOURCES   := $(wildcard *.swift) ../Sources/AsciiReef/Music.swift
 ENGINE    := $(shell find ../core ../unix/src -name '*.cs' -o -name '*.glsl') ../unix/AsciiSS.Unix.csproj
 INSTALL_DIR := $(HOME)/Library/Screen Savers
 ANIM      ?= reef
+ifeq ($(SOFTWARE),1)
+export ASCIISS_SOFTWARE := 1
+endif
 
 # an ad-hoc signature is enough for a copy you build yourself
 SIGN_ID   ?= -

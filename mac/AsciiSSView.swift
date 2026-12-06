@@ -63,18 +63,10 @@ public final class AsciiSSView: ScreenSaverView {
         AsciiSSView.live.add(self)
         saverLog.info("view \(Int(self.bounds.width))x\(Int(self.bounds.height)) in \(ProcessInfo.processInfo.processName, privacy: .public)[\(getpid())]")
 
-        let attributes: [NSOpenGLPixelFormatAttribute] = [
-            NSOpenGLPixelFormatAttribute(NSOpenGLPFAOpenGLProfile), NSOpenGLPixelFormatAttribute(NSOpenGLProfileVersion4_1Core),
-            NSOpenGLPixelFormatAttribute(NSOpenGLPFADoubleBuffer),
-            NSOpenGLPixelFormatAttribute(NSOpenGLPFAAccelerated),
-            NSOpenGLPixelFormatAttribute(NSOpenGLPFAColorSize), 24,
-            NSOpenGLPixelFormatAttribute(NSOpenGLPFAAlphaSize), 8,
-            0,
-        ]
-        guard let format = NSOpenGLPixelFormat(attributes: attributes),
+        guard let format = AsciiSSView.pixelFormat(),
               let view = GLView(frame: bounds, pixelFormat: format)
         else {
-            saverLog.error("no OpenGL 4.1 pixel format")
+            saverLog.error("no OpenGL 4.1 pixel format, not even Apple's software renderer")
             return
         }
         view.wantsBestResolutionOpenGLSurface = true
@@ -88,6 +80,31 @@ public final class AsciiSSView: ScreenSaverView {
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(saverWillStop),
             name: Notification.Name("com.apple.screensaver.willstop"), object: nil)
+    }
+
+    /// OpenGL 4.1 core on the graphics card, or else Apple's software renderer: a Mac without
+    /// one that will do (a virtual one, or a login over ssh with nobody at the screen) still
+    /// gets a picture, if a slow one. ASCIISS_SOFTWARE=1 asks for the software one only.
+    private static func pixelFormat() -> NSOpenGLPixelFormat? {
+        let common: [NSOpenGLPixelFormatAttribute] = [
+            NSOpenGLPixelFormatAttribute(NSOpenGLPFAOpenGLProfile), NSOpenGLPixelFormatAttribute(NSOpenGLProfileVersion4_1Core),
+            NSOpenGLPixelFormatAttribute(NSOpenGLPFADoubleBuffer),
+            NSOpenGLPixelFormatAttribute(NSOpenGLPFAColorSize), 24,
+            NSOpenGLPixelFormatAttribute(NSOpenGLPFAAlphaSize), 8,
+        ]
+        let gpu = common + [NSOpenGLPixelFormatAttribute(NSOpenGLPFAAccelerated)]
+        // kCGLRendererGenericFloatID
+        let software = common + [NSOpenGLPixelFormatAttribute(NSOpenGLPFARendererID), 0x0002_0400]
+        let onlySoftware = ProcessInfo.processInfo.environment["ASCIISS_SOFTWARE"] == "1"
+        let tries = onlySoftware ? [("software", software)] : [("graphics card", gpu), ("software", software)]
+        for (name, attributes) in tries {
+            if let format = NSOpenGLPixelFormat(attributes: attributes + [0]) {
+                if name == "software" { saverLog.notice("drawing with Apple's software renderer") }
+                return format
+            }
+            saverLog.info("no OpenGL 4.1 pixel format on the \(name, privacy: .public)")
+        }
+        return nil
     }
 
     /// The little picture in System Settings, as opposed to the real thing.
