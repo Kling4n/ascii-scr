@@ -67,7 +67,7 @@ namespace AsciiSS.Reef
         {
             lock (gate)
             {
-                if (++showing == 1 && options.Bool("music")) Music.Shared.Start(options.Float("volume"));
+                if (++showing == 1 && options.Bool("music")) Platform.Music?.Start(options.Float("volume"));
             }
         }
 
@@ -76,11 +76,11 @@ namespace AsciiSS.Reef
             lock (gate)
             {
                 // the fade takes a moment, which the screen drawing should not wait for
-                if (--showing == 0) Task.Run(() => Music.Shared.Stop(0.8f));
+                if (--showing == 0 && Platform.Music != null) Task.Run(() => Platform.Music.Stop(0.8f));
             }
         }
 
-        public override void Leaving() => Music.Shared.Stop(0.25f);
+        public override void Leaving() => Platform.Music?.Stop(0.25f);
 
         sealed class Adapter : IScene
         {

@@ -171,7 +171,7 @@ namespace AsciiSS
     }
 
     /// <summary>A set of picture-tube settings with a name: the ones that come with the program,
-    /// and the user's own, kept under HKEY_CURRENT_USER\Software\AsciiSS\profiles.</summary>
+    /// and the user's own, kept in the settings under profiles.</summary>
     public sealed class Profile
     {
         public string Name;
@@ -233,28 +233,18 @@ namespace AsciiSS
                 ("ambientLight", "0"), ("rasterization", "none")),
         };
 
-        const string UserKey = @"Software\AsciiSS\profiles";
+        const string UserPath = "profiles";
 
         public static List<Profile> Users()
         {
             var list = new List<Profile>();
             try
             {
-                using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(UserKey))
+                foreach (string name in Platform.Store.Children(UserPath).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
                 {
-                    if (key == null) return list;
-                    foreach (string name in key.GetSubKeyNames().OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
-                    {
-                        using (var sub = key.OpenSubKey(name))
-                        {
-                            var p = new Profile { Name = name };
-                            foreach (string k in sub.GetValueNames())
-                            {
-                                if (sub.GetValue(k) is string s) p.Settings[k] = s;
-                            }
-                            list.Add(p);
-                        }
-                    }
+                    var p = new Profile { Name = name };
+                    foreach (var kv in Platform.Store.Read(UserPath + "/" + name) ?? new Dictionary<string, string>()) p.Settings[kv.Key] = kv.Value;
+                    list.Add(p);
                 }
             }
             catch (Exception e)
@@ -264,23 +254,9 @@ namespace AsciiSS
             return list;
         }
 
-        public void SaveAsUser()
-        {
-            using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(UserKey + "\\" + Name))
-            {
-                foreach (string k in key.GetValueNames()) key.DeleteValue(k);
-                foreach (var kv in Settings) key.SetValue(kv.Key, kv.Value, Microsoft.Win32.RegistryValueKind.String);
-            }
-        }
+        public void SaveAsUser() => Platform.Store.Write(UserPath + "/" + Name, Settings);
 
-        public static void RemoveUser(string name)
-        {
-            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(UserKey, true))
-            {
-                key?.DeleteSubKeyTree(name, false);
-            }
-        }
-
+        public static void RemoveUser(string name) => Platform.Store.Delete(UserPath + "/" + name);
         // a file of its own, to give to someone else: JSON, with the settings as text
 
         const string Format = "asciiss-profile";
@@ -294,7 +270,7 @@ namespace AsciiSS
                 ["name"] = Name,
                 ["settings"] = Settings.ToDictionary(kv => kv.Key, kv => (object)kv.Value),
             };
-            return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(o);
+            return Json.Write(o);
         }
 
         /// <summary>A profile from a file written by <see cref="ToJson"/>; throws with a message for the user if it is not one.</summary>
@@ -303,7 +279,7 @@ namespace AsciiSS
             Dictionary<string, object> o;
             try
             {
-                o = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+                o = Json.Parse(json) as Dictionary<string, object>;
             }
             catch (Exception)
             {

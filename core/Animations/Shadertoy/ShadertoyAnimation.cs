@@ -21,7 +21,7 @@ namespace AsciiSS.Shadertoy
         {
             new CustomOption
             {
-                Key = "shader", Label = "Shader", Value = "former", Make = ShaderPicker.Make,
+                Key = "shader", Label = "Shader", Value = "former",
                 Help = "Vilken shader som visas. Lägg till fler från Shadertoy med knapparna under listan.",
             },
             new Toggle

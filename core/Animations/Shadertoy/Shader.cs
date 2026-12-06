@@ -1,7 +1,7 @@
 // A shader in Shadertoy's form: passes of GLSL (Common, Buffer A to D, Image), each
 // reading up to four inputs. Read from Shadertoy's JSON (its API, or the page's own
 // data), from code pasted in the panel, or from a file; kept as JSON in the
-// shader library under %LOCALAPPDATA%\AsciiSS\Shadertoy.
+// shader library, in Shadertoy under the data folder (%LOCALAPPDATA%\AsciiSS on Windows).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,10 +9,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Web.Script.Serialization;
 
 namespace AsciiSS.Shadertoy
 {
@@ -65,8 +63,6 @@ namespace AsciiSS.Shadertoy
 
         // ---------------------------------------------------------------- reading
 
-        static JavaScriptSerializer Json() => new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 64 };
-
         static string Str(IDictionary<string, object> d, string key) =>
             d != null && d.TryGetValue(key, out object v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : null;
 
@@ -91,13 +87,13 @@ namespace AsciiSS.Shadertoy
             object root;
             try
             {
-                root = Json().DeserializeObject(json);
+                root = Json.Parse(json);
             }
             catch (Exception e)
             {
                 throw new FormatException("Det är inte JSON som går att läsa: " + e.Message);
             }
-            if (root is object[] arr && arr.Length > 0) root = arr[0];
+            if (root is List<object> arr && arr.Count > 0) root = arr[0];
             var top = root as IDictionary<string, object> ?? throw new FormatException("Det finns ingen shader i den JSON:en.");
             string error = Str(top, "Error");
             if (error != null) throw new FormatException("Shadertoy svarade: " + error);
@@ -257,7 +253,7 @@ namespace AsciiSS.Shadertoy
                     ["renderpass"] = passes,
                 },
             };
-            return Json().Serialize(doc);
+            return Json.Write(doc);
         }
     }
 
@@ -384,7 +380,7 @@ namespace AsciiSS.Shadertoy
 
         static string KeyFile => Path.Combine(Library.Folder, "api-key.bin");
 
-        /// <summary>The API key, kept encrypted for this Windows user.</summary>
+        /// <summary>The API key, kept encrypted for this user where the platform can (on Windows).</summary>
         public static string Key
         {
             get
@@ -392,7 +388,7 @@ namespace AsciiSS.Shadertoy
                 try
                 {
                     if (!File.Exists(KeyFile)) return "";
-                    return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(KeyFile), null, DataProtectionScope.CurrentUser));
+                    return Encoding.UTF8.GetString(Platform.Unprotect(File.ReadAllBytes(KeyFile)));
                 }
                 catch
                 {
@@ -407,7 +403,7 @@ namespace AsciiSS.Shadertoy
                     if (File.Exists(KeyFile)) File.Delete(KeyFile);
                     return;
                 }
-                File.WriteAllBytes(KeyFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(value.Trim()), null, DataProtectionScope.CurrentUser));
+                File.WriteAllBytes(KeyFile, Platform.Protect(Encoding.UTF8.GetBytes(value.Trim())));
             }
         }
 

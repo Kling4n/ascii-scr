@@ -19,12 +19,14 @@
     <ApplicationIcon>Resources\AsciiSS.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- the animations, the picture tube and the settings, the same on every platform -->
+    <Compile Include="..\core\**\*.cs" LinkBase="core" />
     <Compile Include="src\**\*.cs" />
     <EmbeddedResource Include="Resources\ambient.m4a" LogicalName="ambient.m4a" />
-    <EmbeddedResource Include="src\Animations\Shadertoy\Shaders\*.glsl" LogicalName="shadertoy.%(Filename)%(Extension)" />
-    <Reference Include="System.Web.Extensions" />
+    <EmbeddedResource Include="..\core\Animations\Shadertoy\Shaders\*.glsl" LogicalName="shadertoy.%(Filename)%(Extension)" />
     <Reference Include="System.Security" />
   </ItemGroup>
   <!-- the screen saver is the same program under another name -->

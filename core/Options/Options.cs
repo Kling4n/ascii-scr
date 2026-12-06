@@ -1,13 +1,13 @@
 // Settings described as data, so that the settings panel can lay itself out from
 // them: every animation, the picture tube and the general part each list their
 // options, and the panel makes a slider, a check box, a list or a colour button
-// for each one. Kept in HKEY_CURRENT_USER\Software\AsciiSS\<section>, as text.
+// for each one. Kept as text: in HKEY_CURRENT_USER\Software\AsciiSS\<section> on Windows,
+// in a settings file elsewhere (see Platform.Store).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Win32;
 
 namespace AsciiSS
 {
@@ -104,13 +104,11 @@ namespace AsciiSS
     }
 
     /// <summary>A text value that its animation shows in the panel with a control of its own,
-    /// such as the list of shaders with buttons to add more.</summary>
+    /// such as the list of shaders with buttons to add more. The panel knows the control by the
+    /// option's key.</summary>
     public sealed class CustomOption : Option
     {
         public string Value = "";
-        /// <summary>Makes the control, given the panel's values and a call for when the control has
-        /// changed one; returns it with a call that shows the values again after they changed elsewhere.</summary>
-        public Func<Values, Action, (System.Windows.Forms.Control Control, Action Show)> Make;
         public override object Default => Value;
         public override string Write(object value) => (string)value;
         public override object Read(string text) => text;
@@ -139,21 +137,17 @@ namespace AsciiSS
 
         public Values Defaults() => new Values(this);
 
-        const string Root = @"Software\AsciiSS";
-
         public Values Load()
         {
             var v = Defaults();
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(Root + "\\" + Id))
+                var saved = Platform.Store.Read(Id);
+                if (saved == null) return v;
+                foreach (var o in Options)
                 {
-                    if (key == null) return v;
-                    foreach (var o in Options)
-                    {
-                        object x = key.GetValue(o.Key) is string s ? o.Read(s) : null;
-                        if (x != null) v.Set(o.Key, x);
-                    }
+                    object x = saved.TryGetValue(o.Key, out string s) ? o.Read(s) : null;
+                    if (x != null) v.Set(o.Key, x);
                 }
             }
             catch (Exception e)
@@ -167,7 +161,7 @@ namespace AsciiSS
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(Root)) return key != null;
+                return Platform.Store.Any();
             }
             catch
             {
@@ -179,10 +173,9 @@ namespace AsciiSS
         {
             try
             {
-                using (var key = Registry.CurrentUser.CreateSubKey(Root + "\\" + Id))
-                {
-                    foreach (var o in Options) key.SetValue(o.Key, o.Write(v.Get(o.Key)), RegistryValueKind.String);
-                }
+                var map = new Dictionary<string, string>();
+                foreach (var o in Options) map[o.Key] = o.Write(v.Get(o.Key));
+                Platform.Store.Write(Id, map);
             }
             catch (Exception e)
             {
@@ -190,7 +183,6 @@ namespace AsciiSS
             }
         }
     }
-
     /// <summary>A value for every option of a section. The settings panel changes its own copy;
     /// a running view only ever gets one that no one changes any more.</summary>
     public sealed class Values

@@ -25,7 +25,7 @@ namespace AsciiSS
         /// <summary>Glow levels, from half the size of the picture down to 1/32.</summary>
         const int Levels = 5;
 
-        const string BurnSource = @"#version 120
+        const string BurnSource = @"
 uniform sampler2D uScreen;  // the picture this frame
 uniform sampler2D uBefore;  // the afterglow so far
 uniform vec2 uSize;         // this target, pixels
@@ -33,14 +33,14 @@ uniform float uKeep, uFade;
 void main() {
     vec2 uv = gl_FragCoord.xy / uSize;
     vec2 o = 0.25 / uSize;
-    vec3 now = 0.25 * (texture2D(uScreen, uv + o).rgb + texture2D(uScreen, uv - o).rgb
-                     + texture2D(uScreen, uv + vec2(o.x, -o.y)).rgb + texture2D(uScreen, uv - vec2(o.x, -o.y)).rgb);
-    vec3 before = texture2D(uBefore, uv).rgb;
-    gl_FragColor = vec4(max(now, before * uKeep - vec3(uFade)), 1.0);
+    vec3 now = 0.25 * (TEX(uScreen, uv + o).rgb + TEX(uScreen, uv - o).rgb
+                     + TEX(uScreen, uv + vec2(o.x, -o.y)).rgb + TEX(uScreen, uv - vec2(o.x, -o.y)).rgb);
+    vec3 before = TEX(uBefore, uv).rgb;
+    OUT = vec4(max(now, before * uKeep - vec3(uFade)), 1.0);
 }
 ";
 
-        const string DownSource = @"#version 120
+        const string DownSource = @"
 uniform sampler2D uSource;
 uniform sampler2D uBurn;
 uniform vec2 uTexel;    // one texel of the source
@@ -51,9 +51,9 @@ uniform float uQuarter; // 1 to go to a quarter of the size in one step
 uniform vec3 uDark;     // the tube's dark, which does not glow
 
 vec3 tap(vec2 uv) {
-    vec3 c = texture2D(uSource, uv).rgb;
+    vec3 c = TEX(uSource, uv).rgb;
     if (uFirst > 0.5) {
-        if (uBurnOn > 0.5) c = max(c, texture2D(uBurn, uv).rgb * 0.85);
+        if (uBurnOn > 0.5) c = max(c, TEX(uBurn, uv).rgb * 0.85);
         c = max(c - uDark, 0.0);
         c *= smoothstep(0.05, 0.42, max(c.r, max(c.g, c.b)));
     }
@@ -70,7 +70,7 @@ void main() {
     } else {
         c = 0.125 * (4.0 * tap(uv) + tap(uv + o) + tap(uv - o) + tap(uv + vec2(o.x, -o.y)) + tap(uv - vec2(o.x, -o.y)));
     }
-    gl_FragColor = vec4(c, 1.0);
+    OUT = vec4(c, 1.0);
 }
 ";
 
@@ -78,15 +78,15 @@ void main() {
         const string Tent = @"
 vec3 tent(sampler2D t, vec2 uv, vec2 texel) {
     vec2 h = texel * 0.5;
-    vec3 c = texture2D(t, uv + vec2(-2.0 * h.x, 0.0)).rgb + texture2D(t, uv + vec2(2.0 * h.x, 0.0)).rgb
-           + texture2D(t, uv + vec2(0.0, -2.0 * h.y)).rgb + texture2D(t, uv + vec2(0.0, 2.0 * h.y)).rgb;
-    c += 2.0 * (texture2D(t, uv + h).rgb + texture2D(t, uv - h).rgb
-              + texture2D(t, uv + vec2(h.x, -h.y)).rgb + texture2D(t, uv + vec2(-h.x, h.y)).rgb);
+    vec3 c = TEX(t, uv + vec2(-2.0 * h.x, 0.0)).rgb + TEX(t, uv + vec2(2.0 * h.x, 0.0)).rgb
+           + TEX(t, uv + vec2(0.0, -2.0 * h.y)).rgb + TEX(t, uv + vec2(0.0, 2.0 * h.y)).rgb;
+    c += 2.0 * (TEX(t, uv + h).rgb + TEX(t, uv - h).rgb
+              + TEX(t, uv + vec2(h.x, -h.y)).rgb + TEX(t, uv + vec2(-h.x, h.y)).rgb);
     return c / 12.0;
 }
 ";
 
-        const string UpSource = @"#version 120
+        const string UpSource = @"
 uniform sampler2D uSame;    // this level, from the way down
 uniform sampler2D uSmall;   // the level below it, already summed up
 uniform vec2 uTexel;        // one texel of uSmall
@@ -95,11 +95,11 @@ uniform float uWide;        // how much of the wider glow below to bring along
 " + Tent + @"
 void main() {
     vec2 uv = gl_FragCoord.xy / uSize;
-    gl_FragColor = vec4((texture2D(uSame, uv).rgb + uWide * tent(uSmall, uv, uTexel)) / (1.0 + uWide), 1.0);
+    OUT = vec4((TEX(uSame, uv).rgb + uWide * tent(uSmall, uv, uTexel)) / (1.0 + uWide), 1.0);
 }
 ";
 
-        const string GlassSource = @"#version 120
+        const string GlassSource = @"
 uniform sampler2D uScreen;  // the picture, rows from the bottom
 uniform sampler2D uGlow;    // its glow
 uniform sampler2D uBurn;    // its afterglow
@@ -178,8 +178,8 @@ void main() {
     vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
 
     float s = uShift / uPicture.z;
-    vec3 col = vec3(texture2D(uScreen, tc + vec2(s, 0.0)).r, texture2D(uScreen, tc).g, texture2D(uScreen, tc - vec2(s, 0.0)).b);
-    if (uBurnOn > 0.5) col = max(col, texture2D(uBurn, tc).rgb * uBurnGain);
+    vec3 col = vec3(TEX(uScreen, tc + vec2(s, 0.0)).r, TEX(uScreen, tc).g, TEX(uScreen, tc - vec2(s, 0.0)).b);
+    if (uBurnOn > 0.5) col = max(col, TEX(uBurn, tc).rgb * uBurnGain);
     col = mix(uDark, col, inside.x * inside.y);
 
     // snow, most in the middle, and the band of light, both in the colour of what is lit
@@ -214,7 +214,7 @@ void main() {
     col *= uGain;
 
     if (d > -1.0) col = mix(col, frame(p, d), clamp(d + 0.5, 0.0, 1.0));
-    gl_FragColor = vec4(col, 1.0);
+    OUT = vec4(col, 1.0);
 }
 ";
 
@@ -332,13 +332,13 @@ void main() {
                 burn.Use();
                 burns[now].Bind(gl);
                 gl.ActiveTexture(GL.TEXTURE0);
-                GL.glBindTexture(GL.TEXTURE_2D, screen.Texture);
+                gl.BindTexture(GL.TEXTURE_2D, screen.Texture);
                 gl.ActiveTexture(GL.TEXTURE0 + 1);
-                GL.glBindTexture(GL.TEXTURE_2D, burns[now ^ 1].Texture);
+                gl.BindTexture(GL.TEXTURE_2D, burns[now ^ 1].Texture);
                 burn.Set("uSize", burnW, burnH);
                 burn.Set("uKeep", keep);
                 burn.Set("uFade", lose);
-                GL.FullQuad();
+                gl.Quad();
             }
 
             // 2. the glow, which the frame mirrors as well
@@ -350,18 +350,18 @@ void main() {
                 down.Set("uDark", look.Dark);
                 down.Set("uBurnOn", burnOn ? 1 : 0);
                 gl.ActiveTexture(GL.TEXTURE0 + 1);
-                GL.glBindTexture(GL.TEXTURE_2D, burns[now].Texture);
+                gl.BindTexture(GL.TEXTURE_2D, burns[now].Texture);
                 gl.ActiveTexture(GL.TEXTURE0);
                 for (int i = first; i <= Levels; i++)
                 {
                     GlTarget src = i == first ? screen : downs[i - 1], dst = downs[i];
                     dst.Bind(gl);
-                    GL.glBindTexture(GL.TEXTURE_2D, src.Texture);
+                    gl.BindTexture(GL.TEXTURE_2D, src.Texture);
                     down.Set("uTexel", 1f / src.Width, 1f / src.Height);
                     down.Set("uSize", dst.Width, dst.Height);
                     down.Set("uFirst", i == first ? 1 : 0);
                     down.Set("uQuarter", i == first && first == 2 ? 1 : 0);
-                    GL.FullQuad();
+                    gl.Quad();
                 }
                 up.Use();
                 up.Set("uWide", 1.5f);
@@ -370,25 +370,25 @@ void main() {
                     GlTarget small = i == Levels - 1 ? downs[Levels] : ups[i + 1];
                     ups[i].Bind(gl);
                     gl.ActiveTexture(GL.TEXTURE0);
-                    GL.glBindTexture(GL.TEXTURE_2D, downs[i].Texture);
+                    gl.BindTexture(GL.TEXTURE_2D, downs[i].Texture);
                     gl.ActiveTexture(GL.TEXTURE0 + 1);
-                    GL.glBindTexture(GL.TEXTURE_2D, small.Texture);
+                    gl.BindTexture(GL.TEXTURE_2D, small.Texture);
                     up.Set("uTexel", 1f / small.Width, 1f / small.Height);
                     up.Set("uSize", ups[i].Width, ups[i].Height);
-                    GL.FullQuad();
+                    gl.Quad();
                 }
             }
 
             // 3. the glass
             gl.BindFramebuffer(GL.FRAMEBUFFER, 0);
-            GL.glViewport(0, 0, winW, winH);
+            gl.Viewport(0, 0, winW, winH);
             glass.Use();
             gl.ActiveTexture(GL.TEXTURE0);
-            GL.glBindTexture(GL.TEXTURE_2D, screen.Texture);
+            gl.BindTexture(GL.TEXTURE_2D, screen.Texture);
             gl.ActiveTexture(GL.TEXTURE0 + 1);
-            GL.glBindTexture(GL.TEXTURE_2D, ups[first].Texture);
+            gl.BindTexture(GL.TEXTURE_2D, ups[first].Texture);
             gl.ActiveTexture(GL.TEXTURE0 + 2);
-            GL.glBindTexture(GL.TEXTURE_2D, burns[now].Texture);
+            gl.BindTexture(GL.TEXTURE_2D, burns[now].Texture);
 
             glass.Set("uWindow", winW, winH);
             glass.Set("uPicture", picture.X, picture.Y, picture.Width, picture.Height);
@@ -440,11 +440,11 @@ void main() {
             float flicker = 1 + (float)(random.NextDouble() - 0.5) * look.Flickering;
             glass.Set("uGain", look.Gain * flicker * fade);
 
-            GL.FullQuad();
+            gl.Quad();
             for (int i = 2; i >= 0; i--)
             {
                 gl.ActiveTexture(GL.TEXTURE0 + (uint)i);
-                GL.glBindTexture(GL.TEXTURE_2D, 0);
+                gl.BindTexture(GL.TEXTURE_2D, 0);
             }
         }
 
@@ -475,6 +475,13 @@ void main() {
             width = height = burnW = burnH = 0;
         }
 
-        public void Dispose() => Free();
+        public void Dispose()
+        {
+            Free();
+            burn.Free();
+            down.Free();
+            up.Free();
+            glass.Free();
+        }
     }
 }
