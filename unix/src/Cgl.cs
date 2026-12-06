@@ -102,7 +102,7 @@ namespace AsciiSS
             string snap = CommandLine.After(args, "snap"), record = CommandLine.After(args, "record");
             if (snap == null && record == null)
             {
-                Console.Error.WriteLine("asciiss: on macOS the screen saver is ASCII-skärmsläckare.saver; here -snap and -record draw it with no window, and there are frame, text, list and config (asciiss help)");
+                Console.Error.WriteLine("asciiss: on macOS the screen saver is ASCII Screen Saver.saver; here -snap and -record draw it with no window, and there are frame, text, list and config (asciiss help)");
                 return 2;
             }
             var config = CommandLine.Settings(args);

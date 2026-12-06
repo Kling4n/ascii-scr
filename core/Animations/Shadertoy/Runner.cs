@@ -156,14 +156,14 @@ namespace AsciiSS.Shadertoy
                 for (int k = 0; k < 2; k++)
                 {
                     b.T[k] = GlTarget.Make(gl, W, H, GL.RGBA32F) ?? GlTarget.Make(gl, W, H, GL.RGBA16F)
-                        ?? throw new ShaderError("Grafikkortet kan inte rita i flyttalstexturer, som buffertarna behöver.");
+                        ?? throw new ShaderError("The graphics card cannot draw into floating-point textures, which the buffers need.");
                     b.T[k].Bind(gl);
                     gl.ClearColor(0, 0, 0, 0);
                     gl.Clear(GL.COLOR_BUFFER_BIT);
                 }
                 buffers[l] = b;
             }
-            image = GlTarget.Make(gl, W, H, GL.RGBA8) ?? throw new ShaderError("Grafikkortet kan inte rita i en textur.");
+            image = GlTarget.Make(gl, W, H, GL.RGBA8) ?? throw new ShaderError("The graphics card cannot draw into a texture.");
             pixels = new byte[W * H * 4];
             black = Upload(1, 1, new byte[] { 0, 0, 0, 255 }, false);
         }
@@ -200,10 +200,10 @@ namespace AsciiSS.Shadertoy
                 if (sh == 0) throw new ShaderError(what + ":\n" + Tidy(log));
                 return sh;
             }
-            uint vs = Stage(GL.VERTEX_SHADER, Vertex, "Hörnshadern");
+            uint vs = Stage(GL.VERTEX_SHADER, Vertex, "The vertex shader");
             uint fs = Stage(GL.FRAGMENT_SHADER, src.ToString(), name);
             uint prog = gl.LinkProgram(vs, fs, out string linkLog);
-            if (prog == 0) throw new ShaderError(name + " gick inte att länka:\n" + Tidy(linkLog));
+            if (prog == 0) throw new ShaderError(name + " could not be linked:\n" + Tidy(linkLog));
             return prog;
         }
 
@@ -213,7 +213,7 @@ namespace AsciiSS.Shadertoy
             // AMD writes "ERROR: 2:15: ...", NVIDIA "2(15) : error ..."
             var lines = log.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(12)
                 .Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"\b([0-3])[:(](\d+)\)?",
-                    m => (m.Groups[1].Value == "1" ? "Common, rad " : "rad ") + m.Groups[2].Value));
+                    m => (m.Groups[1].Value == "1" ? "Common, line " : "line ") + m.Groups[2].Value));
             return string.Join("\n", lines);
         }
 

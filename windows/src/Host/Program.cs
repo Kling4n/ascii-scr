@@ -1,8 +1,8 @@
-// ASCII-skärmsläckare: animations drawn in characters, on a picture tube, as a Windows screen saver.
+// ASCII Screen Saver: animations drawn in characters, on a picture tube, as a Windows screen saver.
 //
 //   AsciiSS.scr /s               the screen saver, an animation on each display
 //   AsciiSS.scr /p <hwnd>        the preview in the Screen Saver Settings dialog
-//   AsciiSS.scr /c[:<hwnd>]      the settings panel (also with no arguments); /page Effekter opens it on a page
+//   AsciiSS.scr /c[:<hwnd>]      the settings panel (also with no arguments); /page Effects opens it on a page
 //
 // and, to look at it outside the screen saver settings:
 //
@@ -15,7 +15,7 @@
 // where each of the last four also takes, over the saved settings:
 //
 //   /anim shadertoy              the animation (or random, or cycle)
-//   /profile "Grön fosfor"       a picture-tube profile
+//   /profile "Green phosphor"    a picture-tube profile
 //   /flat                        the picture tube without its effects
 //   /set tube.bloom=0.8          any setting, as /list shows them; again for more
 //   /seed 42                     the same scene each time
@@ -30,7 +30,7 @@ namespace AsciiSS
 {
     static class Program
     {
-        public const string Title = "ASCII-skärmsläckare";
+        public const string Title = "ASCII Screen Saver";
 
         [STAThread]
         static int Main(string[] args)
@@ -150,7 +150,7 @@ namespace AsciiSS
             Application.SetCompatibleTextRenderingDefault(false);
             using (var form = new ConfigForm())
             {
-                // /c /page Effekter opens it on a page
+                // /c /page Effects opens it on a page
                 string page = CommandLine.After(args, "page");
                 if (page != null) form.Open(page);
                 IntPtr parent = ParseHwnd(hwnd);

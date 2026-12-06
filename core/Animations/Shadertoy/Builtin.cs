@@ -12,23 +12,23 @@ namespace AsciiSS.Shadertoy
     {
         public static readonly IReadOnlyList<Shader> All = new[]
         {
-            One("former", "Former", "Ett föremål som skiftar mellan klot, kub och ring över ett schackrutigt golv, med skuggor och reflexer.", Shapes),
-            One("tunnel", "Tunnel", "En oändlig rutig tunnel som slingrar sig.", Tunnel),
-            One("plasma", "Plasma", "Demoscenens klassiska plasma: vågor som går genom varandra i alla färger.", Plasma),
-            One("hav", "Hav i solnedgång", "Vågor som rullar mot en sol som går ner.", Sea),
+            One("former", "Shapes", "A thing that shifts between a ball, a box and a ring over a chequered floor, with shadows and reflections.", Shapes),
+            One("tunnel", "Tunnel", "An endless chequered tunnel that winds about.", Tunnel),
+            One("plasma", "Plasma", "The demoscene's classic plasma: waves running through each other in every color.", Plasma),
+            One("hav", "Sea at sunset", "Waves rolling toward a setting sun.", Sea),
             Borrowed("universe-within", "The Universe Within", "Martijn Steinrucken (BigWings)", "lscczl", "CC BY-NC-SA 3.0",
-                "Ett nät av punkter och linjer i lager som glittrar och driver mot en."),
+                "A net of points and lines in layers that sparkle and drift toward you."),
             Borrowed("star-nest", "Star Nest", "Pablo Roman Andrioli (Kali)", "XlfGRj", "MIT",
-                "En långsam färd genom ett fält av stjärnor och nebulosor."),
-            Borrowed("big-bang", "The Big Bang", "", "MdXSzS", "CC BY-NC-SA 3.0, Shadertoys standard",
-                "En liten explosion någonstans i en väldig galax av universum."),
+                "A slow journey through a field of stars and nebulae."),
+            Borrowed("big-bang", "The Big Bang", "", "MdXSzS", "CC BY-NC-SA 3.0, Shadertoy's default",
+                "A small explosion somewhere in a vast galaxy of the universe."),
             Borrowed("romanesco", "1202 B1 (Romanesco)", "metaglsl", "sf2cRK", "CC BY-NC-SA 4.0",
-                "En romanescokål som zoomar in i sig själv utan slut, i ljuset från en fladdrande lampa.", bufferA: true),
+                "A romanesco cauliflower zooming into itself without end, in the light of a flickering lamp.", bufferA: true),
         };
 
         static Shader One(string id, string name, string about, string code)
         {
-            var s = new Shader { Id = id, Name = name, Description = about, Origin = "följer med skärmsläckaren", BuiltIn = true };
+            var s = new Shader { Id = id, Name = name, Description = about, Origin = "comes with the screen saver", BuiltIn = true };
             s.Passes.Add(new Pass { Kind = "image", Code = code });
             return s;
         }
@@ -46,7 +46,7 @@ namespace AsciiSS.Shadertoy
             s.Author = author;
             s.BuiltIn = true;
             s.Origin = "shadertoy.com/view/" + shadertoyId;
-            s.Description = about + " Licens: " + licence + ".";
+            s.Description = about + " License: " + licence + ".";
             return s;
         }
 
@@ -56,7 +56,7 @@ namespace AsciiSS.Shadertoy
             using (var reader = new StreamReader(stream)) return reader.ReadToEnd();
         }
 
-        const string Shapes = @"// Former: a shape between a ball, a box and a ring, over a chequered floor
+        const string Shapes = @"// Shapes: a shape between a ball, a box and a ring, over a chequered floor
 float sdBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
 float sdTorus(vec3 p, vec2 t) { vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
@@ -161,7 +161,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 }
 ";
 
-        const string Sea = @"// Hav i solnedgång: waves rolling toward a setting sun
+        const string Sea = @"// Sea at sunset: waves rolling toward a setting sun
 float wave(vec2 p) {
     float h = 0.0, a = 0.5, f = 0.35, t = iTime * 0.8;
     for (int i = 0; i < 5; i++) {

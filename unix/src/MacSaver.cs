@@ -188,7 +188,7 @@ namespace AsciiSS
                     if (!System.IO.File.Exists(f.Path)) Config.Load().Save();
                     return f.Path;
                 case "profiles":
-                    return string.Join("\n", Profile.BuiltIns.Concat(Profile.Users()).Select(p => p.Name));
+                    return string.Join("\n", Profile.All().Select(p => p.Name));
                 case "shaders":
                     return string.Join("\n", Library.All().Select(s => s.Id + "\t" + s.Name));
             }
@@ -215,7 +215,7 @@ namespace AsciiSS
                 var c = Config.Load();
                 if (k == "profile")
                 {
-                    var p = Profile.BuiltIns.Concat(Profile.Users()).FirstOrDefault(x => x.Name == v);
+                    var p = Profile.Find(v);
                     if (p == null) return 0;
                     p.ApplyTo(c.Tube);
                 }

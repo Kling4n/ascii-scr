@@ -16,13 +16,13 @@ if grep -q 'asciiss' "$file"; then
 fi
 if ! grep -q '^programs:' "$file"; then
     echo "No programs: list in $file; add this line to it yourself:" >&2
-    echo '  GL: "ASCII-skärmsläckare" asciiss -root \n\' >&2
+    echo '  GL: "ASCII Screen Saver" asciiss -root \n\' >&2
     exit 1
 fi
 
 cp "$file" "$file.bak"
 # the list goes on line after line, each ending in \n\ ; the new one goes first, with the
 # name the list shows (otherwise it would be the program's, "Asciiss")
-awk '{ print } /^programs:/ { print "  GL: \"ASCII-skärmsläckare\"  asciiss -root                             \\n\\" }' "$file.bak" > "$file"
+awk '{ print } /^programs:/ { print "  GL: \"ASCII Screen Saver\"  asciiss -root                              \\n\\" }' "$file.bak" > "$file"
 echo "Added asciiss to $file (the old one is $file.bak)."
-echo "If xscreensaver is running, it reads the file again by itself; choose \"ASCII-skärmsläckare\" in xscreensaver-settings."
+echo "If xscreensaver is running, it reads the file again by itself; choose \"ASCII Screen Saver\" in xscreensaver-settings."

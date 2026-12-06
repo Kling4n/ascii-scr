@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>sv</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ASCII-skärmsläckare</string>
+	<string>ASCII Screen Saver</string>
 	<key>CFBundleExecutable</key>
 	<string>AsciiSS</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ASCII-skärmsläckare</string>
+	<string>ASCII Screen Saver</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>

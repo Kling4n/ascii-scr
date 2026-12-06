@@ -108,8 +108,8 @@ namespace AsciiSS
         }
     }
 
-    /// <summary>Settings as strings in the registry: the group "profiles/Grön fosfor" is the key
-    /// Software\AsciiSS\profiles\Grön fosfor.</summary>
+    /// <summary>Settings as strings in the registry: the group "profiles/Green phosphor" is the key
+    /// Software\AsciiSS\profiles\Green phosphor.</summary>
     sealed class RegistryStore : ISettingsStore
     {
         readonly string root;

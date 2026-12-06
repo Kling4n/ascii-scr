@@ -8,7 +8,7 @@
 // each of them, and the window, also taking over the saved settings:
 //
 //   anim shadertoy              the animation (or random, or cycle)
-//   profile "Grön fosfor"       a picture-tube profile
+//   profile "Green phosphor"    a picture-tube profile
 //   flat                        the picture tube without its effects
 //   set tube.bloom=0.8          any setting, as list shows them; again for more
 //   seed 42                     the same scene each time
@@ -94,13 +94,12 @@ namespace AsciiSS
             string profile = After(args, "profile");
             if (profile != null)
             {
-                var p = Profile.BuiltIns.Concat(Profile.Users())
-                    .FirstOrDefault(x => string.Equals(x.Name, profile, StringComparison.CurrentCultureIgnoreCase))
+                var p = Profile.Find(profile)
                     ?? throw new ArgumentException("no profile \"" + profile + "\"; there are "
-                        + string.Join(", ", Profile.BuiltIns.Concat(Profile.Users()).Select(x => "\"" + x.Name + "\"")));
+                        + string.Join(", ", Profile.All().Select(x => "\"" + x.Name + "\"")));
                 p.ApplyTo(c.Tube);
             }
-            if (Has(args, "flat")) Profile.BuiltIns.First(p => p.Name == "Ren bild").ApplyTo(c.Tube);
+            if (Has(args, "flat")) Profile.Find(Profile.Clean).ApplyTo(c.Tube);
             for (int i = 0; i + 1 < args.Length; i++)
             {
                 if (!Is(args[i], "set")) continue;
@@ -205,7 +204,7 @@ namespace AsciiSS
                 }
             }
             o.WriteLine();
-            o.WriteLine("profiles: " + string.Join(", ", Profile.BuiltIns.Concat(Profile.Users()).Select(p => "\"" + p.Name + "\"")));
+            o.WriteLine("profiles: " + string.Join(", ", Profile.All().Select(p => "\"" + p.Name + "\"")));
             o.Flush();
             return 0;
         }

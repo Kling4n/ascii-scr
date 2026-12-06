@@ -8,40 +8,40 @@ namespace AsciiSS.Reef
     public sealed class ReefAnimation : Animation
     {
         public override string Id => "reef";
-        public override string Name => "Revet";
+        public override string Name => "Reef";
         public override string Description =>
-            "Ett korallrev på havsbotten med en fisk, en krabba som gräver i sanden och en anemon som vajar. "
-            + "Från ASCII Reef av a0s.";
+            "A coral reef on the sea floor, with a fish, a crab digging in the sand and a swaying anemone. "
+            + "From ASCII Reef by a0s.";
 
         static readonly Option[] options =
         {
-            new Toggle { Key = "fish", Label = "Fisk", Value = true },
-            new Toggle { Key = "crab", Label = "Krabba", Value = true },
+            new Toggle { Key = "fish", Label = "Fish", Value = true },
+            new Toggle { Key = "crab", Label = "Crab", Value = true },
             new Choice
             {
-                Key = "legs", Label = "Krabbans ben", Value = "outline",
-                Items = new[] { ("outline", "Kontur och fyllning"), ("strokes", "Streck") },
-                Help = "Hur krabbans ben ritas: med kontur och fyllning som klorna, eller som enkla streck.",
+                Key = "legs", Label = "Crab's legs", Value = "outline",
+                Items = new[] { ("outline", "Outline and fill"), ("strokes", "Strokes") },
+                Help = "How the crab's legs are drawn: with an outline and fill like the claws, or as plain strokes.",
                 EnabledWhen = v => v.Bool("crab"),
             },
             new Slider
             {
-                Key = "lowest", Label = "Fiskens lägsta nivå", Value = 0, Low = "ända ner", High = "bara uppe",
-                Help = "Hur långt ner fisken simmar, räknat från dess högsta nivå: längst till vänster simmar den "
-                    + "ända ner till sanden, längst till höger håller den sig högst upp.",
+                Key = "lowest", Label = "Fish's lowest level", Value = 0, Low = "all the way down", High = "only up high",
+                Help = "How far down the fish swims, counted from its highest level: at the far left it swims "
+                    + "all the way down to the sand, at the far right it keeps to the top.",
                 EnabledWhen = v => v.Bool("fish"),
             },
             new Toggle
             {
-                Key = "hud", Label = "Statusrad", Value = true,
-                Help = "Raden med siffror uppe till vänster, som \"tail 1.3 Hz  speed 0.46  chars 3995\".",
+                Key = "hud", Label = "Status line", Value = true,
+                Help = "The line of numbers at the top left, such as \"tail 1.3 Hz  speed 0.46  chars 3995\".",
             },
             new Toggle
             {
-                Key = "music", Label = "Musik", Value = true, Group = "Ljud",
-                Help = "Lugn musik i skärmsläckaren. Den spelas inte i förhandsvisningen.",
+                Key = "music", Label = "Music", Value = true, Group = "Sound",
+                Help = "Calm music in the screen saver. It does not play in the preview.",
             },
-            new Slider { Key = "volume", Label = "Volym", Value = 0.6f, EnabledWhen = v => v.Bool("music") },
+            new Slider { Key = "volume", Label = "Volume", Value = 0.6f, EnabledWhen = v => v.Bool("music") },
         };
 
         public override IReadOnlyList<Option> Options => options;
