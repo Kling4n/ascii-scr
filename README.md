@@ -1,232 +1,161 @@
 <p align="center">
-  <img src="docs/demo.gif" width="820"
-       alt="A clownfish drawn in text characters swims up to a crab on the sand in front of its anemone; the crab raises its claws">
+  <img src="windows/docs/clips/revet.webp" width="960"
+       alt="En clownfisk ritad i tecken simmar vid sin anemon medan en krabba går på sanden, genom ett bildrör som glöder">
 </p>
 
-# ASCII Reef
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
-
-> **Den här forken** har en Windows-version i [`windows/`](windows/README.md): en
-> skärmsläckare med revet från ASCII Reef och shaders från Shadertoy, ritade i tecken
-> och visade genom ett bildrör med inställningarna från
-> [cool-retro-term](https://github.com/Swordfish90/cool-retro-term) av Filippo
-> Scognamiglio. Den har en inställningspanel och fler animationer går att lägga till.
-> Ladda ner `AsciiSS.scr` under [Releases](https://github.com/em0g/ascii-reef/releases).
-> Resten av den här sidan handlar om originalet för macOS.
-
-A macOS screen saver with two scenes, both drawn in text characters. On the
-reef a clownfish lives in a sea anemone and a crab keeps to the sand around it.
-In the aquarium the crab has a small sea-water tank to itself: sea grass, a
-giant clam, a stone to climb on, air bubbling up. A slow underwater ambient
-loop plays along.
-
-```sh
-brew install --cask a0s/ascii-reef/ascii-reef
-```
-
-Then turn it on. See [Turn it on](#turn-it-on) for the steps with pictures.
-
-There is no video inside. The fish, the crab and the anemone are simulated on
-every frame, drawn into a grid of character cells and put on screen with Metal,
-so the fish never swims the same way twice. Sometimes it comes right up to the
-glass, looks at you for a few seconds and goes back. The crab sits and picks at
-the sand, runs sideways to another spot, and puts its claws up when the fish
-comes too close. With several displays, each one gets its own fish and crab.
-
-It was built with Claude Code. How that went:
-[the post on r/ClaudeCode](https://www.reddit.com/r/ClaudeCode/comments/1yc1qs6/built_a_macos_screen_saver_in_ascii_with_claude/).
+<h1 align="center">ASCII-skärmsläckare</h1>
 
 <p align="center">
-  <img src="docs/screenshot.png" width="820" alt="The fish close to the screen, side on, over the crab, which has its claws up">
+  En skärmsläckare för Windows med animationer ritade i tecken, visade genom ett simulerat bildrör.<br>
+  Korallrevet från <a href="https://github.com/a0s/ascii-reef">ASCII Reef</a>, shaders från
+  <a href="https://www.shadertoy.com">Shadertoy</a> och bildrörets inställningar från
+  <a href="https://github.com/Swordfish90/cool-retro-term">cool-retro-term</a>.
 </p>
 
 <p align="center">
-  <img src="docs/crab.gif" width="820"
-       alt="The crab close up: it picks at the sand, rears up with its claws raised and snapping, and settles again">
+  <a href="https://github.com/em0g/ascii-reef/releases/latest"><b>Ladda ner AsciiSS.scr</b></a>
+  &nbsp;·&nbsp; <a href="#installera">Installera</a>
+  &nbsp;·&nbsp; <a href="windows/README.md">Hela beskrivningen</a>
 </p>
 
-## Install
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 och 11">
+  <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512BD4" alt=".NET Framework 4.8">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT-licens"></a>
+</p>
 
-**Homebrew**
+## Animationer
 
-```sh
-brew install --cask a0s/ascii-reef/ascii-reef
+### Revet
+
+Korallrevet från ASCII Reef av a0s. En clownfisk bor i en anemon, en krabba håller
+till på sanden runt den, och en lugn undervattensmusik spelar. Du kan slå av och på
+fisken, krabban, statusraden och musiken, välja hur krabbans ben ritas och hur lågt
+fisken simmar.
+
+### Shadertoy
+
+En shader körs på grafikkortet och bilden ritas i tecken. Där bilden har en kant
+eller en linje blir det tecknet vars form liknar den mest, som `/`, `_`, `(` eller `|`.
+Där ljuset är jämnt blir det ett tecken som är lika tätt som ljuset är starkt, från
+`.` till `@`. Sju shaders följer med:
+
+<table>
+  <tr>
+    <td width="50%"><img src="windows/docs/clips/former.webp" alt="Ett föremål som skiftar mellan klot, kub och ring över ett schackrutigt golv, ritat i tecken"><br>
+      <b>Former</b>: ett föremål som skiftar mellan klot, kub och ring över ett schackrutigt golv.</td>
+    <td width="50%"><img src="windows/docs/clips/tunnel.webp" alt="En rutig tunnel som slingrar sig, ritad i tecken"><br>
+      <b>Tunnel</b>: en oändlig rutig tunnel som slingrar sig.</td>
+  </tr>
+  <tr>
+    <td><img src="windows/docs/clips/plasma.webp" alt="Färgade vågor som går genom varandra, ritade i tecken"><br>
+      <b>Plasma</b>: demoscenens klassiska plasma, vågor som går genom varandra i alla färger.</td>
+    <td><img src="windows/docs/clips/hav.webp" alt="Vågor som rullar mot en nedgående sol, ritade i tecken"><br>
+      <b>Hav i solnedgång</b>: vågor som rullar mot en sol som går ner.</td>
+  </tr>
+  <tr>
+    <td><img src="windows/docs/clips/universe-within.webp" alt="Ett glittrande nät av punkter och linjer, ritat i tecken"><br>
+      <b><a href="https://www.shadertoy.com/view/lscczl">The Universe Within</a></b> av Martijn Steinrucken (BigWings):
+      ett nät av punkter och linjer i lager som glittrar och driver mot en.</td>
+    <td><img src="windows/docs/clips/star-nest.webp" alt="En färd genom stjärnor och nebulosor, ritad i tecken"><br>
+      <b><a href="https://www.shadertoy.com/view/XlfGRj">Star Nest</a></b> av Pablo Roman Andrioli (Kali):
+      en långsam färd genom ett fält av stjärnor och nebulosor.</td>
+  </tr>
+  <tr>
+    <td><img src="windows/docs/clips/big-bang.webp" alt="En virvlande galax, ritad i tecken"><br>
+      <b><a href="https://www.shadertoy.com/view/MdXSzS">The Big Bang</a></b>: en galax som virvlar.</td>
+    <td>
+      <b>Och fler</b>: i panelen kan du hämta shaders från shadertoy.com med en länk
+      och en egen API-nyckel, klistra in koden eller importera en fil. Image, Common, Buffer A–D och
+      texturer fungerar. Du kan också låta alla shaders turas om, och ställa in
+      hastighet, kontrast, färgstyrka och hur tecknen väljs.
+    </td>
+  </tr>
+</table>
+
+Under **Allmänt** i panelen väljer du en animation, en slumpad per skärm, eller att
+de ska turas om efter ett antal minuter med en övertoning emellan.
+
+## Bildröret
+
+Allt visas genom ett simulerat bildrör med inställningarna från
+[cool-retro-term](https://github.com/Swordfish90/cool-retro-term) av Filippo
+Scognamiglio: glöd, efterglöd, brus, darrning, ljuslinje, flimmer, horisontell synk,
+färgförskjutning, omgivningsljus, rastrering (scanlinjer, pixlar eller subpixlar),
+ram, rundade hörn, färger och typsnitt. Den böjda skärmen är utelämnad, liksom det
+som bara hör till ett terminalfönster. Bildröret ritas av grafikkortet med OpenGL.
+
+Det finns färdiga profiler: *Standard*, *Grön fosfor*, *Bärnsten*, *Vit fosfor*,
+*Gammal färg-tv*, *Pixlig* och *Ren bild*. Egna profiler kan sparas, exporteras och
+importeras som JSON.
+
+<table>
+  <tr>
+    <td width="50%"><img src="windows/docs/clips/gron-fosfor.webp" alt="Revet i grönt, som på en gammal grön skärm"><br>
+      Revet med profilen <b>Grön fosfor</b>.</td>
+    <td width="50%"><img src="windows/docs/clips/barnsten.webp" alt="Former i bärnstensgult, som på en gammal bärnstensskärm"><br>
+      Former med profilen <b>Bärnsten</b>.</td>
+  </tr>
+</table>
+
+## Inställningspanelen
+
+![Inställningspanelen med sidorna till vänster, inställningarna i mitten och en förhandsvisning till höger](windows/docs/panel.png)
+
+Till vänster finns sidorna: Allmänt, Bildrör med fem undersidor och en sida per
+animation. Till höger syns varje ändring direkt i en förhandsvisning, redan innan du
+sparar. **Provkör i helskärm** startar skärmsläckaren med inställningarna som de står.
+
+## Installera
+
+1. Ladda ner `AsciiSS.scr` från [Releases](https://github.com/em0g/ascii-reef/releases/latest).
+2. Högerklicka på filen och välj **Installera**. Du kan också kopiera den till
+   `C:\Windows\System32` och välja *ASCII-skärmsläckare* under
+   **Inställningar → Anpassning → Låsskärm → Skärmsläckare**.
+3. **Inställningar …** i samma dialog öppnar inställningspanelen.
+
+Filen är inte signerad, så Windows kan varna för den första gången. Välj då
+**Mer information → Kör ändå**.
+
+Det behövs .NET Framework 4.8, som finns i Windows 10 och 11, och OpenGL 2.1 för
+bildröret. Shadertoy kräver OpenGL 3.3. Utan OpenGL ritas animationerna på
+processorn, men då utan bildrörets effekter.
+
+## Bygga
+
+```powershell
+cd windows
+dotnet build -c Release
 ```
 
-**Disk image.** Download `AsciiReef.dmg` from the
-[latest release](https://github.com/a0s/ascii-reef/releases/latest) and open it.
-Double-click **AsciiReef** in the window that appears: macOS installs it and
-opens the Screen Saver settings with it selected. You can also drag it onto the
-**Screen Savers** folder next to it, which installs it for every user on the Mac
-and asks for your password.
+Resultatet hamnar i `windows\bin\Release\net48\AsciiSS.exe` och kopieras till
+`windows\dist\AsciiSS.scr`.
 
-The saver and the disk image are signed with a Developer ID and notarized by
-Apple, so macOS opens them without warnings.
+I [windows/README.md](windows/README.md) finns resten: alla bildrörets inställningar
+och vad de motsvarar i cool-retro-term, kommandoraden för att prova och felsöka, hur
+shaders hämtas och vad som fungerar i dem, och hur du lägger till en egen animation.
+Panelen, registret och kommandoraden fungerar då för den utan någon mer kod.
 
-**From source.** You need the Xcode Command Line Tools
-(`xcode-select --install`). Full Xcode is not required.
+Klippen på den här sidan är inspelade med skärmsläckarens egen `/record`. Tecknen är
+i storlek 1,3, och brus, flimmer och ljuslinje är avslagna för att filerna ska bli
+mindre.
 
-```sh
-git clone https://github.com/a0s/ascii-reef.git
-cd ascii-reef
-make install
-```
+## Bygger på
 
-`make run` opens the saver in a window if you want a look before installing;
-`make reef` and `make aquarium` open one scene by name.
+- **[ASCII Reef](https://github.com/a0s/ascii-reef)** av a0s (MIT): revet, fisken,
+  krabban, anemonen och musiken. Det här repot är en fork av ASCII Reef. Originalet
+  för macOS ligger kvar i `Sources/`, och dess README finns i
+  [README.macos.md](README.macos.md).
+- **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** av Filippo
+  Scognamiglio (Swordfish90): bildröret. Inställningarna och teknikerna kommer därifrån,
+  men koden är skriven på nytt för det här programmet, eftersom cool-retro-term är GPL.
+- **[Shadertoy](https://www.shadertoy.com)**: *The Universe Within* av Martijn
+  Steinrucken (CC BY-NC-SA 3.0), *Star Nest* av Pablo Roman Andrioli (MIT) och
+  *The Big Bang* (CC BY-NC-SA 3.0, Shadertoys standard). De ligger som de var, med
+  upphovspersonens egen text överst, i `windows/src/Animations/Shadertoy/Shaders`.
+  Former, Tunnel, Plasma och Hav i solnedgång är gjorda för skärmsläckaren.
 
-It needs macOS 13 or later and runs on Apple silicon and Intel.
+## Licens
 
-To remove it: `brew uninstall --cask ascii-reef`, or delete
-`~/Library/Screen Savers/AsciiReef.saver`.
-
-## Turn it on
-
-On macOS 14 and later the screen saver lives inside the wallpaper settings.
-
-1. Open **System Settings → Wallpaper** and click **Screen Saver…** under the
-   wallpaper preview.
-
-   <img src="docs/settings-wallpaper.png" width="400"
-        alt="Wallpaper settings with the Screen Saver button under the preview">
-
-2. Next to **Use Screen Saver** choose **Custom**.
-3. Scroll the list all the way down to **Other**. **ASCII Reef** is usually the
-   last one there. Click it, then **Done**.
-
-   <img src="docs/settings-screensaver.png" width="480"
-        alt="Screen saver settings: Custom selected and ASCII Reef picked in the Other row">
-
-On macOS 13 it is **System Settings → Screen Saver**, then **Other** at the
-bottom of the list.
-
-To see it right away without waiting: `open -a ScreenSaverEngine`.
-
-## Options
-
-The **Options…** button in System Settings opens a window with a scene running
-in it and the options beside it. What you change shows in the scene at once and
-is saved as you change it. The window can be resized and zoomed.
-
-- **Play ambient music.** On by default. It plays while the options are open,
-  so the volume can be set by ear; the small preview in System Settings stays
-  silent either way.
-- **Volume.**
-- **Show the status line.** That is the `tail 1.3 Hz  speed 0.46  chars 3995  30 fps`
-  readout in the top left corner.
-- **Character size.** For both scenes, down to 2 by 4 pixels and up to 200%
-  of the default. Smaller characters draw the same scene on a finer grid: at
-  50% a 14-inch MacBook gets about 380 by 120 characters instead of 190 by 62,
-  and the fish and the anemone come out in finer detail. Larger ones draw it
-  coarser. A character is a whole number of pixels wide, so the slider stops
-  at each width there is and nowhere between: every stop is another grid, and
-  100% is one of them. The range is wide on purpose, to play with: at 2 by 4
-  pixels the characters are dots and the picture is all but a plain 3D one.
-  Smaller characters cost more CPU, about in step with the number of cells:
-  under a third of the default size the picture starts to drop frames.
-- **Screen saver.** The scene the screen saver shows: **Reef**, **Aquarium** or
-  **Random**, one of the two picked each time the screen saver starts and for
-  each display on its own. The default is Random.
-- **Shown here.** The scene in the window, **Reef** or **Aquarium**. The
-  options under it belong to that scene: each scene keeps its own.
-- **Fish.** Whether the fish lives in the scene. On for the reef, off for the
-  aquarium by default: turn it on there and a small clownfish shares the tank.
-- **How many.** One to five fish. The default is one.
-- **Fish's lowest.** How far down the fish swims. At 0.00 it goes all the way
-  down: on the reef in among the arms of the anemone and low over the sand, in
-  the aquarium down to the grass and the stones. At 1.00 it stays near the top
-  of its range. The default is 0.00.
-- **Fish size** and **Crab size.** Larger or smaller than the scene makes them,
-  from -95% to +200%.
-- **Size spread.** With more than one fish, how far they are from one size.
-- **Crab.** Whether the crab lives in the scene. On by default in both.
-- **Crab's legs.** How the crab's legs are drawn: **Strokes**, as lines that
-  run along them, or **Outlined**, with an outline and a filling like its
-  claws. The default is Strokes.
-- **Sizes to 0%** puts the sizes of the scene back; **Start over** begins the
-  scene again; **Zoom** fills the screen with the window or puts it back.
-
-## How it works
-
-Everything is drawn into a small depth-buffered rasterizer whose pixels are text
-cells. A 14-inch MacBook gets a grid of about 190 by 62 characters.
-
-Characters are chosen the way you would choose them by hand. A filled surface
-takes a glyph from a ramp that goes from light to heavy: `-=+#@&%8BQ$` on the
-fish, `.:;io08` on the anemone. Anything thin, such as a fin ray or the outline
-of an arm, takes the stroke that runs in its direction: `|`, `/`, `\` or `-`.
-
-| File | What is in it |
-| --- | --- |
-| `Sources/AsciiReef/CellBuffer.swift` | The rasterizer: triangles, strokes, and the pass that finds the rim of each shape. |
-| `Sources/AsciiReef/Seabed.swift` | The floor: low dunes and the rise the anemone sits on, as a height map that everything stands on. A claw leaves a hollow in it that slowly fills in again. |
-| `Sources/AsciiReef/Fish.swift` | The clownfish: where it wants to go, how the tail beat pushes it, the bending body, the face, and fins made of single rays. |
-| `Sources/AsciiReef/Crab.swift` | The crab, a Sally Lightfoot that keeps to the background: it runs sideways in short bursts behind and beside the anemone on eight legs that each find their own footing, stops dead, picks at the sand with its claws, wipes an eye, climbs in among the arms, and puts its claws up and darts away when the fish comes close. Its eyes look about on their own, on stalks that bend. |
-| `Sources/AsciiReef/Anemone.swift` | The anemone: a low body and the arms that grow from it. Each arm is a chain of points that sways in the surge, springs back and moves out of the way of the fish and the crab. |
-| `Sources/AsciiReef/Scene.swift` | Light shafts, the sand with its lit crests and ripple marks, the silt the crab stirs up, drifting specks, bubbles and sea fans, plus the step that turns shaded cells into characters. |
-| `Sources/AsciiReef/Renderer.swift` | One full-screen Metal pass that looks each pixel up in a glyph atlas and adds a soft glow. |
-| `Sources/AsciiReef/AsciiReefView.swift` | The `ScreenSaverView`. |
-
-A frame costs about 2 ms of CPU on an M-series Mac. The saver runs at 30 frames
-per second.
-
-## The music
-
-`Resources/ambient.m4a` is not a recording. `Tools/music/main.swift` generates
-it: slow pads in D minor over a low drone, filtered noise for the water, a few
-glassy notes, bubbles, and a distant call now and then, all in a large reverb.
-The loop is 192 seconds long and periodic, so it repeats without a seam.
-
-`make music` renders it again. Change the seed or the chords in the source to
-get a different piece.
-
-## Make targets
-
-| Target | Result |
-| --- | --- |
-| `make` | `build/AsciiReef.saver`, universal (arm64 and x86_64) |
-| `make install` | builds it, copies it to `~/Library/Screen Savers` and restarts the processes that host it |
-| `make run` | opens the saver in a window, with sound |
-| `make stage` | opens what **Options…** opens: a scene with its options beside it |
-| `make crab` | opens the crab alone, close up: `1` switches how its legs are drawn, `2` its restless fits |
-| `make check` | loads the bundle and draws 30 frames without showing anything |
-| `make frame` | renders one frame to `build/frame.png` |
-| `make promo` | renders 16:9 and 9:16 preview clips with sound into `promo/` (needs ffmpeg) |
-| `make music` | regenerates the ambient loop |
-| `make thumbnail` | regenerates the thumbnail shown in System Settings |
-| `make zip` | `build/AsciiReef.saver.zip` |
-| `make notarize SIGN_ID=…` | signs with a Developer ID, notarizes and staples |
-| `make dmg` | `build/AsciiReef.dmg`, signed and notarized as well when `SIGN_ID` is set |
-
-`build/reef-render --text` prints a frame as plain text.
-
-## From the command line
-
-`Tools/reefctl` does what System Settings does, without the clicking:
-
-| Command | Result |
-| --- | --- |
-| `reefctl status` | what is chosen, the idle time, the options, the host processes |
-| `reefctl use [path.saver]` | makes ASCII Reef the screen saver on every display |
-| `reefctl idle 60` | starts the saver after 60 idle seconds (`0`: never) |
-| `reefctl get` | the options, as the saver reads them |
-| `reefctl set music=off volume=0.4 hud=on lowest=0.5 outline=off charsize=0.6` | changes them; a running saver picks them up on the next frame |
-| `reefctl start` / `reefctl stop` | starts the saver now / dismisses it with a press of shift (the lock screen comes up if a password is required) |
-| `reefctl hosts` | the `legacyScreenSaver` processes, how long they have run, their CPU, what they loaded |
-| `reefctl reset` | ends the hosts and restarts WallpaperAgent: the next run loads the bundle fresh |
-| `reefctl options` | what **Options…** opens, without System Settings |
-| `reefctl log [minutes]` | what the saver logged (it notes each start, stop and dismissal) |
-
-After a new copy is installed, the hosts and WallpaperAgent keep the old code
-until they are restarted. `make install` and the Homebrew cask restart them.
-
-## Credits
-
-The look follows the ASCII aquarium clips posted by @ascii.lab. The code and the
-music here are written from scratch.
-
-## License
-
-[MIT](LICENSE)
+MIT, se [LICENSE](LICENSE). Tre av shaderna har sina egna licenser, se ovan. Två av
+dem är CC BY-NC-SA 3.0, som inte tillåter att de används kommersiellt.

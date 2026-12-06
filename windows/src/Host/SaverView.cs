@@ -30,6 +30,12 @@ namespace AsciiSS
         /// <summary>Write the frame drawn this many seconds after the start to a PNG, then call <see cref="Snapped"/>.</summary>
         public string SnapPath;
         public double SnapAfter = 5;
+        /// <summary>Write the frames from <see cref="RecordFrom"/> seconds on, for <see cref="RecordFor"/> seconds,
+        /// as numbered PNGs in this folder, then call <see cref="Snapped"/>. The clock then goes a frame
+        /// at a time, however long drawing and writing take, so that the film runs evenly.</summary>
+        public string RecordPath;
+        public double RecordFrom = 2, RecordFor = 5;
+        /// <summary>Called with <see cref="SnapPath"/> or <see cref="RecordPath"/> when the picture or the film is written.</summary>
         public Action<string> Snapped;
         /// <summary>Show OpenGL's frames through GDI rather than by swapping buffers: for a window inside
         /// another program's window, where not every driver shows OpenGL (the settings panel's preview).</summary>
@@ -137,6 +143,7 @@ namespace AsciiSS
                 var clock = Stopwatch.StartNew();
                 double last = -1, next = 0, shownSince = 0, leaveAt = -1;
                 bool snapped = false;
+                int frame = 0, recorded = 0;
 
                 void Show(Animation a, Config c, double at)
                 {
@@ -160,7 +167,9 @@ namespace AsciiSS
                 {
                     Config c = Config;
                     TubeLook look = c.Look;
-                    double now = clock.Elapsed.TotalSeconds;
+                    int fps = Thumbnail ? 30 : Math.Max(look.Fps, 10);
+                    bool filming = RecordPath != null;
+                    double now = filming ? frame / (double)fps : clock.Elapsed.TotalSeconds;
 
                     // which animation: the one asked for, or after a while the next one, with a fade between
                     if (leaveAt < 0)
@@ -230,6 +239,10 @@ namespace AsciiSS
                     scene.Render();
 
                     bool snapNow = SnapPath != null && !snapped && now >= SnapAfter;
+                    bool filmNow = filming && !snapped && now >= RecordFrom - 1e-6;
+                    string saveTo = snapNow ? SnapPath
+                        : filmNow ? System.IO.Path.Combine(RecordPath, "frame-" + recorded.ToString("D5") + ".png")
+                        : null;
                     if (gl != null)
                     {
                         gl.Draw(scene, anim.Backdrop, layout, atlas, look, w, h, picture, dt, fade);
@@ -237,11 +250,11 @@ namespace AsciiSS
                         {
                             pixels = gl.ReadBack(w, h, pixels);
                             Blit(hdc, pixels, w, h);
-                            if (snapNow) SoftwareRenderer.SavePng(pixels, w, h, SnapPath);
+                            if (saveTo != null) SoftwareRenderer.SavePng(pixels, w, h, saveTo);
                         }
                         else
                         {
-                            if (snapNow) SoftwareRenderer.SavePng(gl.ReadBack(w, h), w, h, SnapPath);
+                            if (saveTo != null) SoftwareRenderer.SavePng(gl.ReadBack(w, h), w, h, saveTo);
                             gl.Present();
                         }
                     }
@@ -250,7 +263,7 @@ namespace AsciiSS
                         if (pixels == null || pixels.Length != layout.Width * layout.Height) pixels = new int[layout.Width * layout.Height];
                         sw.Render(scene, anim.Backdrop, look, layout, atlas, pixels, fade);
                         Blit(hdc, pixels, layout.Width, layout.Height);
-                        if (snapNow) SoftwareRenderer.SavePng(pixels, layout.Width, layout.Height, SnapPath);
+                        if (saveTo != null) SoftwareRenderer.SavePng(pixels, layout.Width, layout.Height, saveTo);
                     }
                     presented = true;
                     if (gl != null && !told)
@@ -263,8 +276,14 @@ namespace AsciiSS
                         snapped = true;
                         Snapped?.Invoke(SnapPath);
                     }
+                    if (filmNow && ++recorded >= Math.Max(1, (int)Math.Round(RecordFor * fps)))
+                    {
+                        snapped = true;
+                        Snapped?.Invoke(RecordPath);
+                    }
 
-                    int fps = Thumbnail ? 30 : Math.Max(look.Fps, 10);
+                    frame++;
+                    if (filming && !snapped) continue;
                     next = Math.Max(next + 1.0 / fps, clock.Elapsed.TotalSeconds - 0.1);
                     double wait = next - clock.Elapsed.TotalSeconds;
                     if (wait > 0.001) Thread.Sleep((int)(wait * 1000));

@@ -7,6 +7,7 @@
 // and, to look at it outside the screen saver settings:
 //
 //   AsciiSS.exe /window [1280x800] [/snap out.png seconds] [/silent]
+//   AsciiSS.exe /window [1280x800] /record folder from seconds   every frame as a PNG, on an even clock
 //   AsciiSS.exe /frame out.png [1920x1080] [seconds]     drawn on the CPU, without the tube's effects
 //   AsciiSS.exe /text [seconds]                          a frame as plain text
 //   AsciiSS.exe /list                                    every setting and what it can be
@@ -193,7 +194,7 @@ namespace AsciiSS
         /// <summary>How many words follow each flag that takes some.</summary>
         static readonly Dictionary<string, int> Takes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            ["anim"] = 1, ["profile"] = 1, ["set"] = 1, ["seed"] = 1, ["snap"] = 2,
+            ["anim"] = 1, ["profile"] = 1, ["set"] = 1, ["seed"] = 1, ["snap"] = 2, ["record"] = 3,
         };
 
         /// <summary>The words that are not flags or what follows them, the first (the mode) left out.</summary>
@@ -277,6 +278,18 @@ namespace AsciiSS
                 window.View.Live = false;
                 window.View.SnapPath = System.IO.Path.GetFullPath(snap);
                 if (double.TryParse(After(args, "snap", 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double t)) window.View.SnapAfter = t;
+            }
+            string record = After(args, "record");
+            if (record != null)
+            {
+                window.View.Live = false;
+                window.View.RecordPath = System.IO.Path.GetFullPath(record);
+                System.IO.Directory.CreateDirectory(window.View.RecordPath);
+                if (double.TryParse(After(args, "record", 2), NumberStyles.Float, CultureInfo.InvariantCulture, out double from)) window.View.RecordFrom = from;
+                if (double.TryParse(After(args, "record", 3), NumberStyles.Float, CultureInfo.InvariantCulture, out double length)) window.View.RecordFor = length;
+            }
+            if (snap != null || record != null)
+            {
                 window.View.Snapped = path =>
                 {
                     Console.Error.WriteLine("wrote " + path + ": " + window.View.Showing + ", " + window.View.RendererName);

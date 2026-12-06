@@ -219,6 +219,7 @@ sida. För att prova och felsöka finns också:
 
 ```text
 AsciiSS.exe /window [1280x800] [/snap ut.png sekunder] [/silent]   i ett vanligt fönster
+AsciiSS.exe /window [1280x800] /record mapp från sekunder          varje bildruta som PNG
 AsciiSS.exe /frame ut.png [1920x1080] [sekunder]                   en bild ritad på CPU:n
 AsciiSS.exe /text [sekunder]                                       en bild som text
 AsciiSS.exe /list                                                  alla inställningar och deras värden
@@ -234,6 +235,12 @@ De fyra tar också emot följande, som läggs ovanpå de sparade inställningarn
 /set tube.bloom=0.8       vilken inställning som helst, som /list visar dem; upprepa för fler
 /seed 42                  samma scen varje gång
 ```
+
+`/record` sparar bildrutorna från en tidpunkt och ett antal sekunder framåt, med så
+många bilder per sekund som bildröret är inställt på. Klockan går då en bildruta i
+taget, hur lång tid det än tar att rita och spara, så att filmen går jämnt. Med till
+exempel `ffmpeg -framerate 30 -i mapp\frame-%05d.png film.mp4` blir rutorna en film.
+Klippen i [README:n överst i repot](../README.md) är gjorda så.
 
 Med miljövariabeln `ASCIISS_CPU=1` ritas allt på CPU:n, för att prova reservläget.
 
