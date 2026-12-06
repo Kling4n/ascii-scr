@@ -61,6 +61,8 @@ public final class AsciiSSView: ScreenSaverView {
         animationTimeInterval = 1.0 / 30.0
         wantsLayer = true
         AsciiSSView.live.add(self)
+        // the engine now rather than with the first frame, so that the log says at once if it will not load
+        _ = Library.shared
         saverLog.info("view \(Int(self.bounds.width))x\(Int(self.bounds.height)) in \(ProcessInfo.processInfo.processName, privacy: .public)[\(getpid())]")
 
         guard let format = AsciiSSView.pixelFormat(),
