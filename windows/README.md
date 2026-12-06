@@ -1,284 +1,290 @@
-# ASCII-skärmsläckare
+# ASCII screen saver
 
-En skärmsläckare för Windows med animationer ritade i tecken, visade genom ett
-simulerat bildrör i stil med [cool-retro-term](https://github.com/Swordfish90/cool-retro-term),
-med glöd, efterglöd, scanlinjer och brus. Den har en inställningspanel och är byggd
-så att det är lätt att lägga till fler animationer, var och en med egna inställningar.
+A screen saver for Windows with animations drawn in text characters, shown on a simulated
+picture tube in the style of [cool-retro-term](https://github.com/Swordfish90/cool-retro-term),
+with bloom, burn-in, scanlines and static noise. It has a settings panel and is built so
+that it is easy to add more animations, each with settings of its own.
 
-## Bygger på
+The program and its settings panel are in Swedish. Where this page names something in
+the program, the Swedish name comes first, with the English in brackets.
 
-- **[ASCII Reef](https://github.com/a0s/ascii-reef)** av a0s (MIT): revet med fisken,
-  krabban och anemonen, och musiken. Det här repot är en fork av ASCII Reef.
-- **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** av Filippo
-  Scognamiglio (Swordfish90): bildröret. Glöd, efterglöd, brus, darrning, ljuslinje,
-  flimmer, synk, färgförskjutning, rastrering, ram, färger och profiler är
-  cool-retro-terms inställningar, gjorda efter dess tekniker. Koden är skriven på
-  nytt för det här programmet, eftersom cool-retro-term är GPL. Se
-  [Bildröret](#bildröret).
-- **[Shadertoy](https://www.shadertoy.com)**: tre av shaderna som följer med är
-  gjorda av andra, se [Shadertoy](#shadertoy).
+## Built on
 
-Den ersätter de två separata skärmsläckarna i `..\Norrsken.Windows` och
-`..\AsciiReef.Windows`. Vid första starten tar den över revets inställningar och
-bildrörets från Norrsken, om det finns några. Norrsken som animation finns inte
-längre med.
+- **[ASCII Reef](https://github.com/a0s/ascii-reef)** by a0s (MIT): the reef with the
+  fish, the crab and the anemone, and the music. This repository is a fork of ASCII Reef.
+- **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** by Filippo
+  Scognamiglio (Swordfish90): the picture tube. Bloom, burn-in, static noise, jitter,
+  glow line, flickering, sync, RGB shift, rasterization, frame, colors and profiles are
+  cool-retro-term's settings, made after its techniques. The code is written anew for
+  this program, because cool-retro-term is GPL. See [The picture tube](#the-picture-tube).
+- **[Shadertoy](https://www.shadertoy.com)**: four of the shaders that come with it are
+  by other people, see [Shadertoy](#shadertoy).
 
-## Installera
+It replaces two earlier, separate screen savers: a Windows port of ASCII Reef, and
+*Norrsken* (northern lights). On its first start it takes over the reef's settings and
+the picture tube's from Norrsken, if there are any. Norrsken is no longer one of the
+animations.
 
-1. Ladda ner `AsciiSS.scr` från
-   [Releases](https://github.com/em0g/ascii-reef/releases), eller bygg den själv
-   (se nedan) och ta `dist\AsciiSS.scr`. Filen är inte signerad, så Windows kan
-   varna för den första gången; välj då **Mer information → Kör ändå**.
-2. Högerklicka på `AsciiSS.scr` och välj **Installera**. Du kan också kopiera filen
-   till `C:\Windows\System32` och välja *ASCII-skärmsläckare* under
-   **Inställningar → Anpassning → Låsskärm → Skärmsläckare**.
-3. **Inställningar …** i samma dialog öppnar inställningspanelen. Du kan också
-   dubbelklicka på `AsciiSS.scr` eller köra `AsciiSS.scr /c`.
+## Install
 
-Det behövs .NET Framework 4.8, som finns i Windows 10 och 11. Bildröret ritas av
-grafikkortet med OpenGL 2.1. Saknas det ritas animationerna på processorn, men då
-utan bildrörets effekter.
+1. Download `AsciiSS.scr` from
+   [Releases](https://github.com/em0g/ascii-scr/releases), or build it yourself (see
+   below) and take `dist\AsciiSS.scr`. The file is not signed, so Windows may warn about
+   it the first time; then choose **More info → Run anyway**.
+2. Right-click `AsciiSS.scr` and choose **Install**. You can also copy the file to
+   `C:\Windows\System32` and choose *ASCII-skärmsläckare* under
+   **Settings → Personalization → Lock screen → Screen saver**.
+3. **Settings…** in the same dialog opens the settings panel. You can also double-click
+   `AsciiSS.scr` or run `AsciiSS.scr /c`.
 
-## Animationer
+It needs .NET Framework 4.8, which comes with Windows 10 and 11. The picture tube is drawn
+by the graphics card with OpenGL 2.1. Without it, the animations are drawn on the
+processor, but without the picture tube's effects.
 
-| Animation | Inställningar |
+## Animations
+
+| Animation | Settings |
 |---|---|
-| **Revet**: korallrevet från [ASCII Reef](https://github.com/a0s/ascii-reef) av a0s, med fisk, krabba, anemon och musik | fisk, krabba, krabbans ben, fiskens lägsta nivå, statusrad, musik och volym |
-| **Shadertoy**: valfri shader från [shadertoy.com](https://www.shadertoy.com), eller en av sju som följer med, ritad i tecken (se nedan) | vilken shader, alla i tur och ordning, hastighet, hur tecknen väljs, kontrast, färgstyrka, bakgrund |
+| **Revet** (the reef): the coral reef from [ASCII Reef](https://github.com/a0s/ascii-reef) by a0s, with a fish, a crab, an anemone and music | fish, crab, the crab's legs, the fish's lowest level, status line, music and volume |
+| **Shadertoy**: any shader from [shadertoy.com](https://www.shadertoy.com), or one of the eight that come with it, drawn in characters (see below) | which shader, all of them in turn, speed, how the characters are chosen, contrast, strength of colors, background |
 
-Under **Allmänt** väljer du en animation, en slumpad per skärm, eller att de
-ska turas om efter ett antal minuter med en övertoning emellan.
+On the **Allmänt** (General) page you choose an animation, a random one on each screen,
+or that they take turns every few minutes with a fade between them.
 
 ## Shadertoy
 
-![En shader i tecken](docs/shadertoy.png)
+![A shader drawn in characters](docs/shadertoy.png)
 
-Animationen **Shadertoy** kör en shader på grafikkortet och ritar bilden i tecken,
-genom bildröret som allt annat. Varje ruta i rutnätet täcker ungefär 4 × 8
-bildpunkter av shaderns bild:
+The **Shadertoy** animation runs a shader on the graphics card and draws its picture in
+characters, on the picture tube like everything else. Each cell of the grid covers about
+4 × 8 pixels of the shader's picture:
 
-- Där bilden har en kant eller en linje blir det tecknet vars form liknar den mest,
-  som `/`, `_`, `(` eller `|`. Tecknet får färgen från den ljusa delen, och den mörka
-  delen lyser bakom.
-- Där ljuset är jämnt blir det ett tecken som är lika tätt som ljuset är starkt,
-  från `.` till `@`.
-- Ett tecken byts bara när ett annat är klart bättre, så att bilden inte flimrar.
+- Where the picture has an edge or a line, it becomes the character whose shape is most
+  like it, such as `/`, `_`, `(` or `|`. The character takes its color from the light
+  part, and the dark part glows behind it.
+- Where the light is even, it becomes a character that is as dense as the light is
+  bright, from `.` to `@`.
+- A character is only changed when another one is clearly better, so that the picture
+  does not flicker.
 
-Sju shaders följer med. Fyra är gjorda för skärmsläckaren: *Former* (ett klot, en
-kub och en ring över ett schackrutigt golv), *Tunnel*, *Plasma* och *Hav i
-solnedgång*. Tre är gjorda av andra på
-Shadertoy och ligger som de var, med upphovspersonens egen text överst, i
-`src/Animations/Shadertoy/Shaders`:
+Eight shaders come with it. Four were written for the screen saver: *Former* (shapes: a
+ball, a box and a ring over a chequered floor), *Tunnel*, *Plasma* and *Hav i
+solnedgång* (sea at sunset). Four are by other people on Shadertoy and are kept as they
+were, in `src/Animations/Shadertoy/Shaders`, with their authors' own words at the top,
+or who made them and under what license:
 
-| Shader | Av | Licens |
+| Shader | By | License |
 |---|---|---|
 | [The Universe Within](https://www.shadertoy.com/view/lscczl) | Martijn Steinrucken (BigWings) | CC BY-NC-SA 3.0 |
 | [Star Nest](https://www.shadertoy.com/view/XlfGRj) | Pablo Roman Andrioli (Kali) | MIT |
-| [The Big Bang](https://www.shadertoy.com/view/MdXSzS) | se Shadertoy | CC BY-NC-SA 3.0, Shadertoys standard |
+| [The Big Bang](https://www.shadertoy.com/view/MdXSzS) | see Shadertoy | CC BY-NC-SA 3.0, Shadertoy's default |
+| [1202 B1 (Romanesco)](https://www.shadertoy.com/view/sf2cRK) | metaglsl | CC BY-NC-SA 4.0 |
 
-För att lägga till en till på samma sätt: lägg koden i en `.glsl`-fil i den mappen
-och en rad `Borrowed(...)` i `Builtin.cs`.
+To add another one the same way: put its code in a `.glsl` file in that folder and a
+`Borrowed(...)` line in `Builtin.cs`. A shader with a Buffer A gets a second file with
+`-buffer-a` after the name, and `bufferA: true`; every pass reads Buffer A on
+`iChannel0`.
 
-### Lägga till shaders
+### Adding shaders
 
-På sidan **Shadertoy** i panelen finns tre sätt:
+The panel's **Shadertoy** page has three ways:
 
-- **Hämta från Shadertoy …**: klistra in länken, till exempel
-  `https://www.shadertoy.com/view/XsXXDn`. Det behövs en egen API-nyckel, som du
-  skaffar på [shadertoy.com/myapps](https://www.shadertoy.com/myapps). Nyckeln
-  sparas krypterad för din Windows-användare. API:t lämnar bara ut shaders som
-  skaparen har satt till *Public + API*. Texturer som shadern läser hämtas med.
-  Shadertoy kan också neka program som det här; då svarar dialogen med 403.
-- **Klistra in kod …**: kopiera koden från shaderns flikar på Shadertoy (Image och
-  vid behov Common och Buffer A–D). Buffrarna kopplas till `iChannel0`–`3` i
-  ordningen A till D, i alla steg. Kanaler utan buffer läser brus. Shadern provkörs
-  innan den läggs till, så fel visas direkt med radnummer.
-- **Importera fil …**: Shadertoys JSON (som API:t ger den) eller en fil med koden
-  till Image (`.glsl`, `.frag`, `.txt`).
+- **Hämta från Shadertoy …** (fetch from Shadertoy): paste the link, for example
+  `https://www.shadertoy.com/view/XsXXDn`. It needs an API key of your own, which you get
+  at [shadertoy.com/myapps](https://www.shadertoy.com/myapps). The key is stored
+  encrypted for your Windows user. The API only hands out shaders that their author has
+  set to *Public + API*. Textures the shader reads are fetched with it. Shadertoy may
+  also refuse programs like this one; the dialog then answers with 403.
+- **Klistra in kod …** (paste code): copy the code from the shader's tabs on Shadertoy
+  (Image, and Common and Buffer A–D if it has them). The buffers are connected to
+  `iChannel0`–`3` in the order A to D, in every pass. Channels without a buffer read
+  noise. The shader is tried before it is added, so errors show at once with line
+  numbers.
+- **Importera fil …** (import a file): Shadertoy's JSON (as the API gives it) or a file
+  with the code of the Image pass (`.glsl`, `.frag`, `.txt`).
 
-Shaders sparas som JSON i `%LOCALAPPDATA%\AsciiSS\Shadertoy`, och texturer i
-`media` därunder. **Öppna mappen** öppnar den. En textur som saknas ersätts med brus;
-lägg filen i `media` under samma namn som på Shadertoy så används den.
+Shaders are saved as JSON in `%LOCALAPPDATA%\AsciiSS\Shadertoy`, and textures in `media`
+under it. **Öppna mappen** (open the folder) opens it. A texture that is missing is
+replaced with noise; put the file in `media` under the same name as on Shadertoy and it is
+used.
 
-### Vad som fungerar
+### What works
 
-Det fungerar med Image, Common och Buffer A–D, texturer, alla vanliga uniforms
-(`iTime`, `iResolution`, `iFrame`, `iDate`, `iChannelResolution` och så vidare;
-`iMouse` står still på 0) och buffrar som läser sig själva. Tangentbord, ljud, mikrofon, webbkamera,
-video, cubemaps och volymtexturer finns inte; de kanalerna är svarta. En shader som
-inte går att köra visar felet på skärmen och under listan i panelen.
+Image, Common and Buffer A–D work, and so do textures, all the usual uniforms (`iTime`,
+`iResolution`, `iFrame`, `iDate`, `iChannelResolution` and so on; `iMouse` stays at 0) and
+buffers that read themselves. Keyboard, sound, microphone, webcam, video, cubemaps and
+volume textures are not there; those channels are black. A shader that cannot run shows
+the error on the screen and under the list in the panel.
 
-Shadertoy kräver OpenGL 3.3. Utan det visar animationen ett meddelande i stället.
+Shadertoy needs OpenGL 3.3. Without it, the animation shows a message instead.
 
-## Inställningspanelen
+## The settings panel
 
-![Panelen](docs/panel.png)
+![The settings panel](docs/panel.png)
 
-- **Till vänster** finns sidorna: Allmänt, Bildrör med fem undersidor och en sida
-  per animation.
-- **I mitten** finns inställningarna. Håll muspekaren över en inställning så
-  förklaras den längst ner. Inställningar som inte gör något med de övriga som de
-  står är gråa, till exempel *Ramens glans* utan ram.
-- **Till höger** finns en förhandsvisning som visar varje ändring direkt, redan
-  innan du sparar. *Visa* väljer vilken animation den visar.
-- **Provkör i helskärm** startar skärmsläckaren med inställningarna i panelen,
-  sparade eller inte.
-- **Standardvärden** återställer sidan du står på. **Verkställ** sparar utan att
-  stänga panelen.
+- **On the left** are the pages: Allmänt (General), Bildrör (Picture tube) with five
+  pages under it, and a page for each animation.
+- **In the middle** are the settings. Hold the mouse pointer over a setting and it is
+  explained at the bottom. Settings that do nothing with the others as they stand are
+  grey, for example *Ramens glans* (frame shininess) without a frame.
+- **On the right** is a preview that shows each change at once, even before you save.
+  *Visa* (show) chooses which animation it shows.
+- **Provkör i helskärm** (try in full screen) starts the screen saver with the settings
+  in the panel, saved or not.
+- **Standardvärden** (defaults) resets the page you are on. **Verkställ** (apply) saves
+  without closing the panel.
 
-Panelen bygger sig själv från listan över inställningar. En ny animation eller
-en ny inställning får alltså sin sida, sina reglage och sin plats i registret
-utan någon kod i panelen.
+The panel builds itself from the list of settings. A new animation or a new setting thus
+gets its page, its controls and its place in the registry without any code in the panel.
 
-## Bildröret
+## The picture tube
 
-Bildröret har inställningarna från
-[cool-retro-term](https://github.com/Swordfish90/cool-retro-term), med de undantag
-som står under listan. De gäller alla animationer.
+The picture tube has the settings of
+[cool-retro-term](https://github.com/Swordfish90/cool-retro-term), with the exceptions
+listed below. They apply to every animation.
 
-| Sida | Inställning | I cool-retro-term | Vad den gör |
+| Page | Setting | In cool-retro-term | What it does |
 |---|---|---|---|
-| Effekter | Glöd | Bloom | mjukt sken runt allt som lyser |
-| | Efterglöd | Burn-in | ljuset dröjer kvar i fosforn när det flyttat sig |
-| | Brus | Static noise | snö i bilden, mest mitt på |
-| | Darrning | Jitter | bilden darrar punkt för punkt |
-| | Ljuslinje | Glow line | ett ljust band som sveper nerför skärmen |
-| | Flimmer | Flickering | ljusstyrkan fladdrar |
-| | Horisontell synk | Horizontal sync | bilden rycker i sidled ibland |
-| | Färgförskjutning | RGB shift | rött, grönt och blått glider isär |
-| | Omgivningsljus | Ambient light | rummets ljus speglas i glaset |
-| | Ramens glans | Frame shininess | skärmens ljus speglas i ramen |
-| Skärm | Ljusstyrka | Brightness | |
-| | Kontrast | Contrast | lägre gör det svarta ljusare och tecknen svagare |
-| | Rastrering | Rasterization | ingen, scanlinjer, pixlar eller subpixlar |
-| | Ram | Frame size | ram runt skärmen |
-| | Marginal | Frame margin | mörk kant mellan ram och bild |
-| | Hörnradie | Screen radius | rundade hörn |
-| Färger | Färg | Chroma color | från en färg (grön/bärnsten-skärm) till animationens egna |
-| | Blekning | Saturation color | drar teckenfärgen mot vitt |
+| Effekter (effects) | Glöd | Bloom | a soft glow around everything that shines |
+| | Efterglöd | Burn-in | the light lingers in the phosphor after it has moved |
+| | Brus | Static noise | snow in the picture, most in the middle |
+| | Darrning | Jitter | the picture trembles point by point |
+| | Ljuslinje | Glow line | a bright band that sweeps down the screen |
+| | Flimmer | Flickering | the brightness flutters |
+| | Horisontell synk | Horizontal sync | the picture now and then jerks sideways |
+| | Färgförskjutning | RGB shift | red, green and blue slide apart |
+| | Omgivningsljus | Ambient light | the room's light reflects in the glass |
+| | Ramens glans | Frame shininess | the screen's light reflects in the frame |
+| Skärm (screen) | Ljusstyrka | Brightness | |
+| | Kontrast | Contrast | lower makes the black lighter and the characters fainter |
+| | Rastrering | Rasterization | none, scanlines, pixels or subpixels |
+| | Ram | Frame size | a frame around the screen |
+| | Marginal | Frame margin | a dark border between frame and picture |
+| | Hörnradie | Screen radius | rounded corners |
+| Färger (colors) | Färg | Chroma color | from one color (a green or amber monitor) to the animation's own |
+| | Blekning | Saturation color | pulls the character color toward white |
 | | Teckenfärg, Bakgrund, Ramfärg | Font, Background, Frame color | |
-| Tecken | Typsnitt | Font | alla installerade typsnitt med lika breda tecken |
-| | Pixliga tecken | (de lågupplösta typsnitten) | skarpa tecken i 8 × 16 punkter |
+| Tecken (characters) | Typsnitt | Font | every installed font with characters of equal width |
+| | Pixliga tecken | (the low-resolution fonts) | sharp characters of 8 × 16 points |
 | | Storlek, Bredd, Radavstånd | Font scaling, Font width, Line spacing | |
-| Prestanda | Bilder per sekund | Effects FPS | 20, 30 eller 60 |
-| | Texturkvalitet | Texture quality | upplösningen bilden ritas i |
+| Prestanda (performance) | Bilder per sekund | Effects FPS | 20, 30 or 60 |
+| | Texturkvalitet | Texture quality | the resolution the picture is drawn in |
 | | Glödens kvalitet | Bloom quality | |
 | | Efterglödens kvalitet | Burn-in quality | |
 
-**Utelämnat:**
+**Left out:**
 
-- **Böjd skärm** (Screen curvature), enligt önskemål.
-- **Opacitet** (Opacity): genomskinlig skärmsläckare skulle visa skrivbordet och det
-  som ligger öppet på det.
-- **Det som bara hör till ett terminalfönster**: eget kommando, blinkande markör,
-  menyrad, rullning.
+- **Screen curvature**, as asked.
+- **Opacity**: a see-through screen saver would show the desktop and whatever is open on
+  it.
+- **What only belongs to a terminal window**: a custom command, a blinking cursor, the
+  menu bar, scrolling.
 
-cool-retro-term har egna lågupplösta typsnitt som Apple ][ och IBM VGA. De följer
-inte med här. *Pixliga tecken* ritar i stället det valda typsnittet skarpt i
-8 × 16 punkter.
+cool-retro-term has low-resolution fonts of its own, such as Apple ][ and IBM VGA. They
+are not included here. *Pixliga tecken* (pixelated characters) instead draws the chosen
+font sharply at 8 × 16 points.
 
-### Profiler
+### Profiles
 
-En profil är en uppsättning bildrörsinställningar med ett namn. De färdiga
-profilerna är:
+A profile is a set of picture-tube settings with a name. The ready-made profiles are:
 
 - Standard
-- Grön fosfor
-- Bärnsten
-- Vit fosfor
-- Gammal färg-tv
-- Pixlig
-- Ren bild
+- Grön fosfor (green phosphor)
+- Bärnsten (amber)
+- Vit fosfor (white phosphor)
+- Gammal färg-tv (old color TV)
+- Pixlig (pixelated)
+- Ren bild (clean picture)
 
-På sidan **Bildrör** väljer du en profil och finjusterar den sedan på sidorna
-under. **Spara som …** sparar en egen profil. **Exportera …** och **Importera …**
-flyttar en profil som en JSON-fil, till exempel:
+On the **Bildrör** (picture tube) page you choose a profile and then fine-tune it on the
+pages under it. **Spara som …** (save as) saves a profile of your own. **Exportera …**
+(export) and **Importera …** (import) move a profile as a JSON file, for example:
 
 ```json
-{"format":"asciiss-profile","version":1,"name":"Min profil",
+{"format":"asciiss-profile","version":1,"name":"My profile",
  "settings":{"bloom":"0.75","fontColor":"#33FF66","chroma":"0","rasterization":"scanlines"}}
 ```
 
-Inställningar som saknas i filen får sina standardvärden. Det som står under
-*Prestanda* ingår inte i profilerna.
+Settings missing from the file get their default values. What is under *Prestanda*
+(performance) is not part of the profiles.
 
-## Bygga
+## Build
 
 ```powershell
 dotnet build -c Release
 ```
 
-Resultatet hamnar i `bin\Release\net48\AsciiSS.exe` och kopieras till
-`dist\AsciiSS.scr`.
+The result is `bin\Release\net48\AsciiSS.exe`, which is copied to `dist\AsciiSS.scr`.
 
-## Kommandoraden
+## The command line
 
-Skärmsläckarens egna lägen är `/s` (helskärm), `/p <hwnd>` (den lilla bilden i
-Windows dialog) och `/c` (panelen). `/c /page Effekter` öppnar panelen på en viss
-sida. För att prova och felsöka finns också:
-
-```text
-AsciiSS.exe /window [1280x800] [/snap ut.png sekunder] [/silent]   i ett vanligt fönster
-AsciiSS.exe /window [1280x800] /record mapp från sekunder          varje bildruta som PNG
-AsciiSS.exe /frame ut.png [1920x1080] [sekunder]                   en bild ritad på CPU:n
-AsciiSS.exe /text [sekunder]                                       en bild som text
-AsciiSS.exe /list                                                  alla inställningar och deras värden
-```
-
-De fyra tar också emot följande, som läggs ovanpå de sparade inställningarna
-(`/s` tar emot dem också):
+The screen saver's own modes are `/s` (full screen), `/p <hwnd>` (the small picture in
+the Windows dialog) and `/c` (the panel). `/c /page Effekter` opens the panel on a given
+page. For trying things out there is also:
 
 ```text
-/anim shadertoy           animationen (reef, shadertoy), eller random eller cycle
-/profile "Grön fosfor"    en bildrörsprofil
-/flat                     bildröret utan effekter
-/set tube.bloom=0.8       vilken inställning som helst, som /list visar dem; upprepa för fler
-/seed 42                  samma scen varje gång
+AsciiSS.exe /window [1280x800] [/snap out.png seconds] [/silent]    in an ordinary window
+AsciiSS.exe /window [1280x800] /record folder from seconds          every frame as a PNG
+AsciiSS.exe /frame out.png [1920x1080] [seconds]                    a picture drawn on the CPU
+AsciiSS.exe /text [seconds]                                         a picture as text
+AsciiSS.exe /list                                                   every setting and its value
 ```
 
-`/record` sparar bildrutorna från en tidpunkt och ett antal sekunder framåt, med så
-många bilder per sekund som bildröret är inställt på. Klockan går då en bildruta i
-taget, hur lång tid det än tar att rita och spara, så att filmen går jämnt. Med till
-exempel `ffmpeg -framerate 30 -i mapp\frame-%05d.png film.mp4` blir rutorna en film.
-Klippen i [README:n överst i repot](../README.md) är gjorda så.
+These four also take the following, which goes on top of the saved settings (`/s` takes
+them too):
 
-Med miljövariabeln `ASCIISS_CPU=1` ritas allt på CPU:n, för att prova reservläget.
+```text
+/anim shadertoy           the animation (reef, shadertoy), or random or cycle
+/profile "Grön fosfor"    a picture-tube profile
+/flat                     the picture tube without its effects
+/set tube.bloom=0.8       any setting, as /list shows them; repeat for more
+/seed 42                  the same scene every time
+```
 
-Inställningarna sparas som text i `HKEY_CURRENT_USER\Software\AsciiSS\<sektion>`.
-Fel skrivs till `%LOCALAPPDATA%\AsciiSS\AsciiSS.log`.
+`/record` saves the frames from a point in time and some seconds on, at as many frames a
+second as the picture tube is set to. The clock then goes one frame at a time, however
+long drawing and saving take, so that the film runs evenly. With, for example,
+`ffmpeg -framerate 30 -i folder\frame-%05d.png film.mp4` the frames become a film. The
+clips in the [README at the top of the repository](../README.md) were made that way.
 
-## Lägga till en animation
+With the environment variable `ASCIISS_CPU=1` everything is drawn on the CPU, to try out
+the fallback.
 
-1. Skapa en mapp under `src\Animations` med scenen i en egen namnrymd. Scenen ritar
-   ett rutnät av tecken och ljus. Den implementerar `IScene`:
-   - `Cells` och `Light`: fyra byte per ruta. `Cells` har rgb och tecknet (ASCII − 32),
-     `Light` har ljuset bakom tecknen.
-   - `Apply`: tar in inställningar som kan ändras medan scenen kör.
-   - `Advance`: flyttar scenen framåt i tiden.
-   - `Render`: fyller `Cells` och `Light`.
-2. Skapa en klass som ärver `Animation` och fyller i:
-   - `Id`, `Name` och `Description`.
-   - `Options`: inställningarna, som `Slider`, `Toggle`, `Choice`, `ColorOption`
-     eller `FontOption`, med `Label`, `Help` och vid behov `Group` och `EnabledWhen`.
-     En `CustomOption` har en egen kontroll i panelen, som listan med shaders.
-   - `Backdrop`: bakgrunden bakom tecknen.
-   - `Create`: gör en scen.
-   - `Outdated`: svarar om scenen måste göras om för nya inställningar.
-   - `Started` och `Stopped`: för till exempel ljud.
-3. Lägg till en rad i `Animation.All` i `src\Animations\Animation.cs`.
+The settings are saved as text in `HKEY_CURRENT_USER\Software\AsciiSS\<section>`. Errors
+are written to `%LOCALAPPDATA%\AsciiSS\AsciiSS.log`.
 
-Animationen får då en egen sida i panelen och syns i förhandsvisningen. Den
-sparas i registret, kan väljas med `/anim` och `/set`, och visas genom bildröret.
-`src\Animations\Reef\ReefAnimation.cs` är ett exempel att utgå från.
+## Adding an animation
 
-Ljud som räknas fram medan det spelas kan ärva `SoundStream` i `src\Host`. Den
-sköter uppspelningen med in- och uttoning. Klassen behöver bara fylla en buffert
-med stereoljud i `Render`. Ingen av animationerna använder den just nu.
+1. Make a folder under `src\Animations` with the scene in a namespace of its own. The
+   scene draws a grid of characters and light. It implements `IScene`:
+   - `Cells` and `Light`: four bytes per cell. `Cells` has the rgb and the character
+     (ASCII − 32), `Light` has the light behind the characters.
+   - `Apply`: takes in the settings that may change while the scene runs.
+   - `Advance`: moves the scene forward in time.
+   - `Render`: fills `Cells` and `Light`.
+2. Make a class that derives from `Animation` and fills in:
+   - `Id`, `Name` and `Description`.
+   - `Options`: the settings, such as `Slider`, `Toggle`, `Choice`, `ColorOption` or
+     `FontOption`, with `Label`, `Help` and, if needed, `Group` and `EnabledWhen`. A
+     `CustomOption` has a control of its own in the panel, like the list of shaders.
+   - `Backdrop`: the background behind the characters.
+   - `Create`: makes a scene.
+   - `Outdated`: says whether the scene must be made anew for new settings.
+   - `Started` and `Stopped`: for sound, for example.
+3. Add a line to `Animation.All` in `src\Animations\Animation.cs`.
 
-## Licens
+The animation then gets a page of its own in the panel and shows in the preview. It is
+saved in the registry, can be chosen with `/anim` and `/set`, and is shown on the picture
+tube. `src\Animations\Reef\ReefAnimation.cs` is an example to start from.
 
-MIT. Revet och musiken kommer från ASCII Reef av a0s (MIT), se `LICENSE`. Bildröret
-är gjort efter teknikerna och inställningarna i cool-retro-term av Filippo
-Scognamiglio. cool-retro-term är GPL, så ingen kod är kopierad därifrån. Tre av
-shaderna under Shadertoy har sina egna licenser, se tabellen där. Två av dem är
-CC BY-NC-SA 3.0, som inte tillåter att de säljs.
+Sound that is computed as it plays can derive from `SoundStream` in `src\Host`. It takes
+care of playback with fades in and out. The class only needs to fill a buffer with stereo
+sound in `Render`. None of the animations uses it at the moment.
+
+## License
+
+MIT. The reef and the music come from ASCII Reef by a0s (MIT), see `LICENSE`. The picture
+tube is made after the techniques and settings of cool-retro-term by Filippo Scognamiglio.
+cool-retro-term is GPL, so no code is copied from it. Four of the shaders under Shadertoy
+have licenses of their own, see the table there. Three of them are CC BY-NC-SA, which
+does not allow commercial use.

@@ -8,9 +8,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)
 
-> Det här är originalets README för macOS, från
-> [a0s/ascii-reef](https://github.com/a0s/ascii-reef). Den här forkens Windows-version
-> beskrivs i [README.md](README.md).
+> This is the README of the original for macOS, from
+> [a0s/ascii-reef](https://github.com/a0s/ascii-reef). This fork's screen saver for
+> Windows is described in [README.md](README.md).
 
 A macOS screen saver with two scenes, both drawn in text characters. On the
 reef a clownfish lives in a sea anemone and a crab keeps to the sand around it.

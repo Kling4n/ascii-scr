@@ -1,7 +1,8 @@
 ﻿// The shaders that come with the screen saver, in Shadertoy's form, so that they can be
 // copied there and back. The first four are written for it (MIT, like the rest); the others
 // are by other people on shadertoy.com, under their own licences, and lie as they were in
-// Shaders\*.glsl, with their authors' own words at the top.
+// Shaders\*.glsl, with their authors' own words at the top, or where they had none, who
+// made them and under what licence.
 using System.Collections.Generic;
 using System.IO;
 
@@ -21,6 +22,8 @@ namespace AsciiSS.Shadertoy
                 "En långsam färd genom ett fält av stjärnor och nebulosor."),
             Borrowed("big-bang", "The Big Bang", "", "MdXSzS", "CC BY-NC-SA 3.0, Shadertoys standard",
                 "En liten explosion någonstans i en väldig galax av universum."),
+            Borrowed("romanesco", "1202 B1 (Romanesco)", "metaglsl", "sf2cRK", "CC BY-NC-SA 4.0",
+                "En romanescokål som zoomar in i sig själv utan slut, i ljuset från en fladdrande lampa.", bufferA: true),
         };
 
         static Shader One(string id, string name, string about, string code)
@@ -30,20 +33,27 @@ namespace AsciiSS.Shadertoy
             return s;
         }
 
-        /// <summary>Someone else's shader from shadertoy.com, from the file of the same name in Shaders.</summary>
-        static Shader Borrowed(string file, string name, string author, string shadertoyId, string licence, string about)
+        /// <summary>Someone else's shader from shadertoy.com, from the file of the same name in Shaders;
+        /// with <paramref name="bufferA"/>, its Buffer A as well, from the file with -buffer-a after the
+        /// name, which every pass reads on iChannel0.</summary>
+        static Shader Borrowed(string file, string name, string author, string shadertoyId, string licence, string about, bool bufferA = false)
         {
-            string code;
-            using (var stream = typeof(Builtin).Assembly.GetManifestResourceStream("shadertoy." + file + ".glsl"))
-            using (var reader = new StreamReader(stream)) code = reader.ReadToEnd();
-            var s = new Shader
-            {
-                Id = file, Name = name, Author = author, BuiltIn = true,
-                Origin = "shadertoy.com/view/" + shadertoyId,
-                Description = about + " Licens: " + licence + ".",
-            };
-            s.Passes.Add(new Pass { Kind = "image", Code = code });
+            string image = Code(file);
+            var s = bufferA ? Shader.FromCode(name, image, null, new[] { Code(file + "-buffer-a") }) : new Shader();
+            if (!bufferA) s.Passes.Add(new Pass { Kind = "image", Code = image });
+            s.Id = file;
+            s.Name = name;
+            s.Author = author;
+            s.BuiltIn = true;
+            s.Origin = "shadertoy.com/view/" + shadertoyId;
+            s.Description = about + " Licens: " + licence + ".";
             return s;
+        }
+
+        static string Code(string file)
+        {
+            using (var stream = typeof(Builtin).Assembly.GetManifestResourceStream("shadertoy." + file + ".glsl"))
+            using (var reader = new StreamReader(stream)) return reader.ReadToEnd();
         }
 
         const string Shapes = @"// Former: a shape between a ball, a box and a ring, over a chequered floor

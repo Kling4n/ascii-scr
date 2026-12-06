@@ -1,161 +1,169 @@
 <p align="center">
   <img src="windows/docs/clips/revet.webp" width="960"
-       alt="En clownfisk ritad i tecken simmar vid sin anemon medan en krabba går på sanden, genom ett bildrör som glöder">
+       alt="A clownfish drawn in text characters swims by its anemone while a crab walks the sand, on a glowing picture tube">
 </p>
 
-<h1 align="center">ASCII-skärmsläckare</h1>
+<h1 align="center">ASCII screen saver</h1>
 
 <p align="center">
-  En skärmsläckare för Windows med animationer ritade i tecken, visade genom ett simulerat bildrör.<br>
-  Korallrevet från <a href="https://github.com/a0s/ascii-reef">ASCII Reef</a>, shaders från
-  <a href="https://www.shadertoy.com">Shadertoy</a> och bildrörets inställningar från
+  A screen saver for Windows with animations drawn in text characters, shown on a simulated picture tube.<br>
+  The coral reef from <a href="https://github.com/a0s/ascii-reef">ASCII Reef</a>, shaders from
+  <a href="https://www.shadertoy.com">Shadertoy</a>, and the picture tube's settings from
   <a href="https://github.com/Swordfish90/cool-retro-term">cool-retro-term</a>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/em0g/ascii-reef/releases/latest"><b>Ladda ner AsciiSS.scr</b></a>
-  &nbsp;·&nbsp; <a href="#installera">Installera</a>
-  &nbsp;·&nbsp; <a href="windows/README.md">Hela beskrivningen</a>
+  <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download AsciiSS.scr</b></a>
+  &nbsp;·&nbsp; <a href="#install">Install</a>
+  &nbsp;·&nbsp; <a href="windows/README.md">Full documentation</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 och 11">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET%20Framework-4.8-512BD4" alt=".NET Framework 4.8">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT-licens"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT license"></a>
 </p>
 
-## Animationer
+The screen saver and its settings panel are in Swedish. Where this page names something
+in the program, the Swedish name comes first, with the English in brackets.
 
-### Revet
+## Animations
 
-Korallrevet från ASCII Reef av a0s. En clownfisk bor i en anemon, en krabba håller
-till på sanden runt den, och en lugn undervattensmusik spelar. Du kan slå av och på
-fisken, krabban, statusraden och musiken, välja hur krabbans ben ritas och hur lågt
-fisken simmar.
+### The reef (*Revet*)
+
+The coral reef from ASCII Reef by a0s. A clownfish lives in a sea anemone, a crab keeps to
+the sand around it, and a slow underwater soundtrack plays. You can turn the fish, the
+crab, the status line and the music on and off, choose how the crab's legs are drawn, and
+set how low the fish swims.
 
 ### Shadertoy
 
-En shader körs på grafikkortet och bilden ritas i tecken. Där bilden har en kant
-eller en linje blir det tecknet vars form liknar den mest, som `/`, `_`, `(` eller `|`.
-Där ljuset är jämnt blir det ett tecken som är lika tätt som ljuset är starkt, från
-`.` till `@`. Sju shaders följer med:
+A shader runs on the graphics card, and its picture is drawn in characters. Where the
+picture has an edge or a line, the character whose shape matches it best is used, such as
+`/`, `_`, `(` or `|`. Where the light is even, the character is as dense as the light is
+bright, from `.` to `@`. Eight shaders come with it:
 
 <table>
   <tr>
-    <td width="50%"><img src="windows/docs/clips/former.webp" alt="Ett föremål som skiftar mellan klot, kub och ring över ett schackrutigt golv, ritat i tecken"><br>
-      <b>Former</b>: ett föremål som skiftar mellan klot, kub och ring över ett schackrutigt golv.</td>
-    <td width="50%"><img src="windows/docs/clips/tunnel.webp" alt="En rutig tunnel som slingrar sig, ritad i tecken"><br>
-      <b>Tunnel</b>: en oändlig rutig tunnel som slingrar sig.</td>
+    <td width="50%"><img src="windows/docs/clips/former.webp" alt="A shape that changes between a ball, a box and a ring over a chequered floor, drawn in characters"><br>
+      <b>Shapes</b> (<i>Former</i>): a shape that changes between a ball, a box and a ring over a chequered floor.</td>
+    <td width="50%"><img src="windows/docs/clips/tunnel.webp" alt="A winding chequered tunnel, drawn in characters"><br>
+      <b>Tunnel</b>: an endless chequered tunnel that winds.</td>
   </tr>
   <tr>
-    <td><img src="windows/docs/clips/plasma.webp" alt="Färgade vågor som går genom varandra, ritade i tecken"><br>
-      <b>Plasma</b>: demoscenens klassiska plasma, vågor som går genom varandra i alla färger.</td>
-    <td><img src="windows/docs/clips/hav.webp" alt="Vågor som rullar mot en nedgående sol, ritade i tecken"><br>
-      <b>Hav i solnedgång</b>: vågor som rullar mot en sol som går ner.</td>
+    <td><img src="windows/docs/clips/plasma.webp" alt="Colored waves running through each other, drawn in characters"><br>
+      <b>Plasma</b>: the demoscene's classic plasma, waves running through each other in every color.</td>
+    <td><img src="windows/docs/clips/hav.webp" alt="Waves rolling toward a setting sun, drawn in characters"><br>
+      <b>Sea at sunset</b> (<i>Hav i solnedgång</i>): waves rolling toward a setting sun.</td>
   </tr>
   <tr>
-    <td><img src="windows/docs/clips/universe-within.webp" alt="Ett glittrande nät av punkter och linjer, ritat i tecken"><br>
-      <b><a href="https://www.shadertoy.com/view/lscczl">The Universe Within</a></b> av Martijn Steinrucken (BigWings):
-      ett nät av punkter och linjer i lager som glittrar och driver mot en.</td>
-    <td><img src="windows/docs/clips/star-nest.webp" alt="En färd genom stjärnor och nebulosor, ritad i tecken"><br>
-      <b><a href="https://www.shadertoy.com/view/XlfGRj">Star Nest</a></b> av Pablo Roman Andrioli (Kali):
-      en långsam färd genom ett fält av stjärnor och nebulosor.</td>
+    <td><img src="windows/docs/clips/universe-within.webp" alt="A glittering web of points and lines, drawn in characters"><br>
+      <b><a href="https://www.shadertoy.com/view/lscczl">The Universe Within</a></b> by Martijn Steinrucken (BigWings):
+      layers of points and lines that glitter and drift toward you.</td>
+    <td><img src="windows/docs/clips/star-nest.webp" alt="A journey through stars and nebulae, drawn in characters"><br>
+      <b><a href="https://www.shadertoy.com/view/XlfGRj">Star Nest</a></b> by Pablo Roman Andrioli (Kali):
+      a slow journey through a field of stars and nebulae.</td>
   </tr>
   <tr>
-    <td><img src="windows/docs/clips/big-bang.webp" alt="En virvlande galax, ritad i tecken"><br>
-      <b><a href="https://www.shadertoy.com/view/MdXSzS">The Big Bang</a></b>: en galax som virvlar.</td>
-    <td>
-      <b>Och fler</b>: i panelen kan du hämta shaders från shadertoy.com med en länk
-      och en egen API-nyckel, klistra in koden eller importera en fil. Image, Common, Buffer A–D och
-      texturer fungerar. Du kan också låta alla shaders turas om, och ställa in
-      hastighet, kontrast, färgstyrka och hur tecknen väljs.
-    </td>
+    <td><img src="windows/docs/clips/big-bang.webp" alt="A swirling galaxy, drawn in characters"><br>
+      <b><a href="https://www.shadertoy.com/view/MdXSzS">The Big Bang</a></b>: a swirling galaxy.</td>
+    <td><img src="windows/docs/clips/romanesco.webp" alt="A romanesco that zooms into itself, lit by a flickering lamp, drawn in characters"><br>
+      <b><a href="https://www.shadertoy.com/view/sf2cRK">1202 B1 (Romanesco)</a></b> by metaglsl:
+      a romanesco that zooms into itself without end, lit by a flickering lamp.</td>
   </tr>
 </table>
 
-Under **Allmänt** i panelen väljer du en animation, en slumpad per skärm, eller att
-de ska turas om efter ett antal minuter med en övertoning emellan.
+**And more:** on the panel's Shadertoy page you can fetch shaders from shadertoy.com with a
+link and an API key of your own, paste the code, or import a file. Image, Common,
+Buffer A–D and textures work. All the shaders can also take turns, and you can set the
+speed, the contrast, the strength of the colors and how the characters are chosen.
 
-## Bildröret
+On the **Allmänt** (General) page you choose an animation, a random one on each screen, or
+that they take turns every few minutes with a fade between them.
 
-Allt visas genom ett simulerat bildrör med inställningarna från
-[cool-retro-term](https://github.com/Swordfish90/cool-retro-term) av Filippo
-Scognamiglio: glöd, efterglöd, brus, darrning, ljuslinje, flimmer, horisontell synk,
-färgförskjutning, omgivningsljus, rastrering (scanlinjer, pixlar eller subpixlar),
-ram, rundade hörn, färger och typsnitt. Den böjda skärmen är utelämnad, liksom det
-som bara hör till ett terminalfönster. Bildröret ritas av grafikkortet med OpenGL.
+## The picture tube
 
-Det finns färdiga profiler: *Standard*, *Grön fosfor*, *Bärnsten*, *Vit fosfor*,
-*Gammal färg-tv*, *Pixlig* och *Ren bild*. Egna profiler kan sparas, exporteras och
-importeras som JSON.
+Everything is shown on a simulated picture tube with the settings of
+[cool-retro-term](https://github.com/Swordfish90/cool-retro-term) by Filippo Scognamiglio:
+bloom, burn-in, static noise, jitter, glow line, flickering, horizontal sync, RGB shift,
+ambient light, rasterization (scanlines, pixels or subpixels), frame, rounded corners,
+colors and fonts. The curved screen is left out, and so is what only belongs to a terminal
+window. The picture tube is drawn by the graphics card with OpenGL.
+
+There are ready-made profiles: *Standard*, *Grön fosfor* (green phosphor), *Bärnsten*
+(amber), *Vit fosfor* (white phosphor), *Gammal färg-tv* (old color TV), *Pixlig*
+(pixelated) and *Ren bild* (clean picture). Your own profiles can be saved, exported and
+imported as JSON.
 
 <table>
   <tr>
-    <td width="50%"><img src="windows/docs/clips/gron-fosfor.webp" alt="Revet i grönt, som på en gammal grön skärm"><br>
-      Revet med profilen <b>Grön fosfor</b>.</td>
-    <td width="50%"><img src="windows/docs/clips/barnsten.webp" alt="Former i bärnstensgult, som på en gammal bärnstensskärm"><br>
-      Former med profilen <b>Bärnsten</b>.</td>
+    <td width="50%"><img src="windows/docs/clips/gron-fosfor.webp" alt="The reef in green, as on an old green monitor"><br>
+      The reef with the <b>Grön fosfor</b> (green phosphor) profile.</td>
+    <td width="50%"><img src="windows/docs/clips/barnsten.webp" alt="Shapes in amber, as on an old amber monitor"><br>
+      Shapes with the <b>Bärnsten</b> (amber) profile.</td>
   </tr>
 </table>
 
-## Inställningspanelen
+## The settings panel
 
-![Inställningspanelen med sidorna till vänster, inställningarna i mitten och en förhandsvisning till höger](windows/docs/panel.png)
+![The settings panel, with its pages on the left, the settings in the middle and a preview on the right](windows/docs/panel.png)
 
-Till vänster finns sidorna: Allmänt, Bildrör med fem undersidor och en sida per
-animation. Till höger syns varje ändring direkt i en förhandsvisning, redan innan du
-sparar. **Provkör i helskärm** startar skärmsläckaren med inställningarna som de står.
+The pages are on the left: General, the picture tube with five pages under it, and a page
+for each animation. On the right, every change shows at once in a preview, even before
+you save it. **Provkör i helskärm** (try in full screen) starts the screen saver with the
+settings as they stand.
 
-## Installera
+## Install
 
-1. Ladda ner `AsciiSS.scr` från [Releases](https://github.com/em0g/ascii-reef/releases/latest).
-2. Högerklicka på filen och välj **Installera**. Du kan också kopiera den till
-   `C:\Windows\System32` och välja *ASCII-skärmsläckare* under
-   **Inställningar → Anpassning → Låsskärm → Skärmsläckare**.
-3. **Inställningar …** i samma dialog öppnar inställningspanelen.
+1. Download `AsciiSS.scr` from [Releases](https://github.com/em0g/ascii-scr/releases/latest).
+2. Right-click the file and choose **Install**. You can also copy it to
+   `C:\Windows\System32` and choose *ASCII-skärmsläckare* under
+   **Settings → Personalization → Lock screen → Screen saver**.
+3. **Settings…** in the same dialog opens the settings panel.
 
-Filen är inte signerad, så Windows kan varna för den första gången. Välj då
-**Mer information → Kör ändå**.
+The file is not signed, so Windows may warn about it the first time. Choose
+**More info → Run anyway**.
 
-Det behövs .NET Framework 4.8, som finns i Windows 10 och 11, och OpenGL 2.1 för
-bildröret. Shadertoy kräver OpenGL 3.3. Utan OpenGL ritas animationerna på
-processorn, men då utan bildrörets effekter.
+It needs .NET Framework 4.8, which comes with Windows 10 and 11, and OpenGL 2.1 for the
+picture tube. Shadertoy needs OpenGL 3.3. Without OpenGL the animations are drawn on the
+processor, but without the picture tube's effects.
 
-## Bygga
+## Build
 
 ```powershell
 cd windows
 dotnet build -c Release
 ```
 
-Resultatet hamnar i `windows\bin\Release\net48\AsciiSS.exe` och kopieras till
+The result is `windows\bin\Release\net48\AsciiSS.exe`, which is copied to
 `windows\dist\AsciiSS.scr`.
 
-I [windows/README.md](windows/README.md) finns resten: alla bildrörets inställningar
-och vad de motsvarar i cool-retro-term, kommandoraden för att prova och felsöka, hur
-shaders hämtas och vad som fungerar i dem, och hur du lägger till en egen animation.
-Panelen, registret och kommandoraden fungerar då för den utan någon mer kod.
+[windows/README.md](windows/README.md) has the rest: every setting of the picture tube and
+what it is called in cool-retro-term, the command line for trying things out, how
+shaders are fetched and what works in them, and how to add an animation of your own. The
+panel, the registry and the command line then work for it without any more code.
 
-Klippen på den här sidan är inspelade med skärmsläckarens egen `/record`. Tecknen är
-i storlek 1,3, och brus, flimmer och ljuslinje är avslagna för att filerna ska bli
-mindre.
+The clips on this page were recorded with the screen saver's own `/record`. The characters
+are at size 1.3, and the static noise, flickering and glow line are off to keep the files
+smaller.
 
-## Bygger på
+## Built on
 
-- **[ASCII Reef](https://github.com/a0s/ascii-reef)** av a0s (MIT): revet, fisken,
-  krabban, anemonen och musiken. Det här repot är en fork av ASCII Reef. Originalet
-  för macOS ligger kvar i `Sources/`, och dess README finns i
+- **[ASCII Reef](https://github.com/a0s/ascii-reef)** by a0s (MIT): the reef, the fish,
+  the crab, the anemone and the music. This repository is a fork of ASCII Reef. The
+  original for macOS is still in `Sources/`, and its README is in
   [README.macos.md](README.macos.md).
-- **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** av Filippo
-  Scognamiglio (Swordfish90): bildröret. Inställningarna och teknikerna kommer därifrån,
-  men koden är skriven på nytt för det här programmet, eftersom cool-retro-term är GPL.
-- **[Shadertoy](https://www.shadertoy.com)**: *The Universe Within* av Martijn
-  Steinrucken (CC BY-NC-SA 3.0), *Star Nest* av Pablo Roman Andrioli (MIT) och
-  *The Big Bang* (CC BY-NC-SA 3.0, Shadertoys standard). De ligger som de var, med
-  upphovspersonens egen text överst, i `windows/src/Animations/Shadertoy/Shaders`.
-  Former, Tunnel, Plasma och Hav i solnedgång är gjorda för skärmsläckaren.
+- **[cool-retro-term](https://github.com/Swordfish90/cool-retro-term)** by Filippo
+  Scognamiglio (Swordfish90): the picture tube. Its settings and techniques come from
+  there, but the code is written anew for this program, because cool-retro-term is GPL.
+- **[Shadertoy](https://www.shadertoy.com)**: *The Universe Within* by Martijn Steinrucken
+  (CC BY-NC-SA 3.0), *Star Nest* by Pablo Roman Andrioli (MIT), *The Big Bang*
+  (CC BY-NC-SA 3.0, Shadertoy's default) and *1202 B1 (Romanesco)* by metaglsl
+  (CC BY-NC-SA 4.0). They are kept in `windows/src/Animations/Shadertoy/Shaders`, with
+  their authors' own words at the top, or who made them and under what license. Shapes,
+  Tunnel, Plasma and Sea at sunset were written for the screen saver.
 
-## Licens
+## License
 
-MIT, se [LICENSE](LICENSE). Tre av shaderna har sina egna licenser, se ovan. Två av
-dem är CC BY-NC-SA 3.0, som inte tillåter att de används kommersiellt.
+MIT, see [LICENSE](LICENSE). Four of the shaders have licenses of their own, see above.
+Three of them are CC BY-NC-SA, which does not allow commercial use.
