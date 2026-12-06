@@ -13,6 +13,7 @@
 > och visade genom ett bildrör med inställningarna från
 > [cool-retro-term](https://github.com/Swordfish90/cool-retro-term) av Filippo
 > Scognamiglio. Den har en inställningspanel och fler animationer går att lägga till.
+> Ladda ner `AsciiSS.scr` under [Releases](https://github.com/em0g/ascii-reef/releases).
 > Resten av den här sidan handlar om originalet för macOS.
 
 A macOS screen saver with two scenes, both drawn in text characters. On the

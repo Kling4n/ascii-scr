@@ -25,7 +25,10 @@ längre med.
 
 ## Installera
 
-1. Bygg (se nedan) eller ta `dist\AsciiSS.scr`.
+1. Ladda ner `AsciiSS.scr` från
+   [Releases](https://github.com/em0g/ascii-reef/releases), eller bygg den själv
+   (se nedan) och ta `dist\AsciiSS.scr`. Filen är inte signerad, så Windows kan
+   varna för den första gången; välj då **Mer information → Kör ändå**.
 2. Högerklicka på `AsciiSS.scr` och välj **Installera**. Du kan också kopiera filen
    till `C:\Windows\System32` och välja *ASCII-skärmsläckare* under
    **Inställningar → Anpassning → Låsskärm → Skärmsläckare**.
