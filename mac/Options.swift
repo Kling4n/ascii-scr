@@ -56,8 +56,9 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
     private func open() {
         let content = build()
         panel.contentView = content
-        // as tall as what is in it: given more room, the grid spreads its rows apart
-        panel.setContentSize(content.fittingSize)
+        // as tall as what is in it: given more room, the grid spreads its rows apart (and
+        // given less width, its first column)
+        panel.setContentSize(NSSize(width: 480, height: content.fittingSize.height))
         if !panel.isVisible {
             panel.center()
             // nothing tells the saver that System Settings has been closed
