@@ -15,7 +15,7 @@ namespace AsciiSS
     {
         /// <summary>The width of a slider, a list or the like, at 96 dpi.</summary>
         const int Wide = 236;
-        const string DefaultHelp = "Håll muspekaren över en inställning för att läsa mer om den.";
+        const string DefaultHelp = "Hold the mouse pointer over a setting to read more about it.";
 
         Config saved;
         readonly Config working;
@@ -87,7 +87,7 @@ namespace AsciiSS
 
         public ConfigForm()
         {
-            Text = Program.Title + " – inställningar";
+            Text = Program.Title + " – Settings";
             Font = SystemFonts.MessageBoxFont;
             AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.Sizable;
@@ -108,28 +108,28 @@ namespace AsciiSS
                 Dock = DockStyle.Fill, HideSelection = false, FullRowSelect = true, ShowLines = false,
                 ItemHeight = S(26), Margin = S(0, 0, 0, 0),
             };
-            var generalNode = Add(tree.Nodes, "Allmänt", new Page
+            var generalNode = Add(tree.Nodes, "General", new Page
             {
-                Title = "Allmänt",
-                Note = "Vad skärmsläckaren visar.",
+                Title = "General",
+                Note = "What the screen saver shows.",
                 Build = () => Stack(Options(current, working.General, working.General.Section.Options), About()),
                 Reset = () => Reset(working.General, working.General.Section.Options),
             });
-            var tubeNode = Add(tree.Nodes, "Bildrör", new Page
+            var tubeNode = Add(tree.Nodes, "Picture tube", new Page
             {
-                Title = "Bildrör",
-                Note = "Bildröret lägger glöd, efterglöd, brus, scanlinjer och annat från gamla bildskärmar över animationen. "
-                    + "Det gäller alla animationer. Välj en profil att utgå från och finjustera sedan på sidorna under.",
+                Title = "Picture tube",
+                Note = "The picture tube lays bloom, burn-in, noise, scanlines and more from old monitors over the animation. "
+                    + "It applies to every animation. Pick a profile to start from, then fine-tune it on the pages below.",
                 Build = ProfilesPage,
                 Reset = () => Reset(working.Tube, working.Tube.Section.Options),
             });
             var notes = new Dictionary<string, string>
             {
-                [Tube.Effects] = "Ljus, brus och störningar som på ett gammalt bildrör.",
-                [Tube.Screen] = "Ljusstyrka, kontrast, mönstret som skärmen ritas i och ramen runt den.",
-                [Tube.Colours] = "Med Färg längst till vänster blir skärmen enfärgad, som en gammal grön eller bärnstensfärgad bildskärm.",
-                [Tube.Letters] = "Hur tecknen ritas. Större tecken ger färre tecken på skärmen.",
-                [Tube.Speed] = "Hur mycket arbete grafikkortet får göra. De här inställningarna ingår inte i profilerna.",
+                [Tube.Effects] = "Light, noise and interference, as on an old picture tube.",
+                [Tube.Screen] = "Brightness, contrast, the pattern the screen is drawn in, and the frame around it.",
+                [Tube.Colours] = "With Color at the far left the screen has a single color, like an old green or amber monitor.",
+                [Tube.Letters] = "How the characters are drawn. Larger characters mean fewer of them on the screen.",
+                [Tube.Speed] = "How much work the graphics card is given. These settings are not part of the profiles.",
             };
             foreach (string name in Tube.Section.Pages)
             {
@@ -142,10 +142,10 @@ namespace AsciiSS
                     Reset = () => Reset(working.Tube, opts),
                 });
             }
-            var animNode = Add(tree.Nodes, "Animationer", new Page
+            var animNode = Add(tree.Nodes, "Animations", new Page
             {
-                Title = "Animationer",
-                Note = "Varje animation har sina egna inställningar, på sin egen sida.",
+                Title = "Animations",
+                Note = "Each animation has its own settings, on a page of its own.",
                 Build = AnimationsPage,
                 Reset = () =>
                 {
@@ -162,7 +162,7 @@ namespace AsciiSS
                     Anim = a,
                     Build = () => anim.Options.Count > 0
                         ? Options(current, working.Of(anim), anim.Options)
-                        : new Label { Text = "Den här animationen har inga egna inställningar.", AutoSize = true },
+                        : new Label { Text = "This animation has no settings of its own.", AutoSize = true },
                     Reset = () => Reset(working.Of(anim), anim.Options),
                 });
             }
@@ -193,10 +193,10 @@ namespace AsciiSS
 
             // the animation as it will look, on the right
             int pw = S(420);
-            surface = new PreviewSurface { Dock = DockStyle.Fill, AccessibleName = "Förhandsvisning", AccessibleRole = AccessibleRole.Animation };
+            surface = new PreviewSurface { Dock = DockStyle.Fill, AccessibleName = "Preview", AccessibleRole = AccessibleRole.Animation };
             previewFrame = new Panel { Size = new Size(pw, (int)Math.Round(pw / aspect)), BackColor = Color.Black, Margin = S(0, 4, 0, 8) };
             previewFrame.Controls.Add(surface);
-            previewPick = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(200), Anchor = AnchorStyles.Left, AccessibleName = "Visa i förhandsvisningen" };
+            previewPick = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(200), Anchor = AnchorStyles.Left, AccessibleName = "Show in the preview" };
             foreach (var a in Animation.All) previewPick.Items.Add(a.Name);
             previewPick.SelectedIndex = Math.Max(Animation.All.ToList().IndexOf(Animation.Find(working.General.Text("animation")) ?? Animation.All[0]), 0);
             previewPick.SelectedIndexChanged += (s, e) =>
@@ -204,27 +204,27 @@ namespace AsciiSS
                 if (view != null && previewPick.SelectedIndex >= 0) view.Pin = Animation.All[previewPick.SelectedIndex].Id;
             };
             var pickRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-            pickRow.Controls.Add(new Label { Text = "Visa", AutoSize = true, Anchor = AnchorStyles.Left, Margin = S(0, 6, 8, 0) });
+            pickRow.Controls.Add(new Label { Text = "Show", AutoSize = true, Anchor = AnchorStyles.Left, Margin = S(0, 6, 8, 0) });
             pickRow.Controls.Add(previewPick);
             previewInfo = new Label
             {
                 AutoSize = true, MaximumSize = new Size(pw, 0), ForeColor = SystemColors.GrayText, Margin = S(0, 10, 0, 0),
-                Text = "Så här blir det med inställningarna i panelen, redan innan du sparar dem. "
-                    + "Skärmen är förminskad, så tecknen är mindre än de blir.",
+                Text = "This is how it looks with the settings in the panel, even before you save them. "
+                    + "The screen is scaled down, so the characters are smaller than they will be.",
             };
-            var trial = new Button { Text = "Provkör i helskärm", AutoSize = true, Margin = S(0, 14, 0, 0), Padding = S(8, 2, 8, 2) };
-            tips.SetToolTip(trial, "Visar skärmsläckaren med inställningarna i panelen. Rör musen eller tryck på en tangent för att avsluta.");
+            var trial = new Button { Text = "Try full screen", AutoSize = true, Margin = S(0, 14, 0, 0), Padding = S(8, 2, 8, 2) };
+            tips.SetToolTip(trial, "Shows the screen saver with the settings in the panel. Move the mouse or press a key to stop.");
             trial.Click += (s, e) => Trial();
             var previewArea = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = Padding.Empty };
-            previewArea.Controls.Add(new Label { Text = "Förhandsvisning", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = S(0, 4, 0, 4) });
+            previewArea.Controls.Add(new Label { Text = "Preview", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = S(0, 4, 0, 4) });
             previewArea.Controls.Add(previewFrame);
             previewArea.Controls.Add(pickRow);
             previewArea.Controls.Add(previewInfo);
             previewArea.Controls.Add(trial);
 
             // the buttons along the bottom
-            resetPage = new Button { Text = "Standardvärden", AutoSize = true, MinimumSize = new Size(S(110), 0) };
-            tips.SetToolTip(resetPage, "Sätter tillbaka inställningarna på den här sidan som de var från början.");
+            resetPage = new Button { Text = "Defaults", AutoSize = true, MinimumSize = new Size(S(110), 0) };
+            tips.SetToolTip(resetPage, "Puts the settings on this page back as they were to begin with.");
             resetPage.Click += (s, e) =>
             {
                 current?.Reset?.Invoke();
@@ -232,8 +232,8 @@ namespace AsciiSS
                 Changed();
             };
             var ok = new Button { Text = "OK", AutoSize = true, MinimumSize = new Size(S(88), 0) };
-            var cancel = new Button { Text = "Avbryt", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(88), 0) };
-            apply = new Button { Text = "Verkställ", AutoSize = true, MinimumSize = new Size(S(88), 0), Enabled = false };
+            var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(88), 0) };
+            apply = new Button { Text = "Apply", AutoSize = true, MinimumSize = new Size(S(88), 0), Enabled = false };
             ok.Click += (s, e) =>
             {
                 Save();
@@ -657,7 +657,7 @@ namespace AsciiSS
             Log.Write("preview: " + r);
             if (r == "CPU" || r.Contains("no picture tube"))
             {
-                previewInfo.Text = "Grafikkortet kan inte rita bildröret, så animationen visas utan effekterna.";
+                previewInfo.Text = "The graphics card cannot draw the picture tube, so the animation is shown without its effects.";
                 timer.Stop();
             }
             else if (r.Contains("picture tube"))
@@ -690,7 +690,7 @@ namespace AsciiSS
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, "Det gick inte att starta skärmsläckaren: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Could not start the screen saver: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -704,9 +704,9 @@ namespace AsciiSS
             {
                 AutoSize = true, Tag = "wrap", ForeColor = SystemColors.GrayText, Margin = S(3, 28, 3, 3),
                 Text = Program.Title + " " + Application.ProductVersion.Split('+')[0] + "\n\n"
-                    + "Revet kommer från ASCII Reef av a0s (MIT-licens), med musiken. Bildröret är gjort efter "
-                    + "inställningarna i cool-retro-term av Filippo Scognamiglio, men utan något av dess kod. "
-                    + "Böjd skärm är medvetet utelämnad, liksom det som bara hör till ett terminalfönster.",
+                    + "The reef comes from ASCII Reef by a0s (MIT license), with its music. The picture tube is modeled on "
+                    + "the settings of cool-retro-term by Filippo Scognamiglio, but uses none of its code. "
+                    + "The curved screen is left out on purpose, as is what belongs only to a terminal window.",
             };
             return text;
         }
@@ -744,7 +744,7 @@ namespace AsciiSS
             var t = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = Padding.Empty };
             t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            profileBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(Wide), Margin = S(3, 5, 3, 5), MaxDropDownItems = 20, AccessibleName = "Profil" };
+            profileBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(Wide), Margin = S(3, 5, 3, 5), MaxDropDownItems = 20, AccessibleName = "Profile" };
             profileState = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Left, Margin = S(8, 3, 3, 3) };
             profileBox.SelectionChangeCommitted += (s, e) =>
             {
@@ -753,8 +753,8 @@ namespace AsciiSS
                 Refill();
                 Changed();
             };
-            var label = RowLabel("Profil");
-            tips.SetToolTip(profileBox, "Färdiga inställningar för bildröret. Välj en för att använda den; ändra sedan det du vill på sidorna under.");
+            var label = RowLabel("Profile");
+            tips.SetToolTip(profileBox, "Ready-made settings for the picture tube. Pick one to use it, then change what you like on the pages below.");
 
             Button Small(string text, Action act)
             {
@@ -762,12 +762,12 @@ namespace AsciiSS
                 b.Click += (s, e) => act();
                 return b;
             }
-            removeProfile = Small("Ta bort", RemoveProfile);
+            removeProfile = Small("Remove", RemoveProfile);
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = S(3, 8, 3, 3) };
-            buttons.Controls.Add(Small("Spara som …", SaveProfile));
+            buttons.Controls.Add(Small("Save as …", SaveProfile));
             buttons.Controls.Add(removeProfile);
-            buttons.Controls.Add(Small("Importera …", ImportProfile));
-            buttons.Controls.Add(Small("Exportera …", ExportProfile));
+            buttons.Controls.Add(Small("Import …", ImportProfile));
+            buttons.Controls.Add(Small("Export …", ExportProfile));
 
             var pick = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
             pick.Controls.Add(profileBox);
@@ -778,10 +778,10 @@ namespace AsciiSS
             var note = new Label
             {
                 AutoSize = true, Tag = "wrap", ForeColor = SystemColors.GrayText, Margin = S(3, 24, 3, 3),
-                Text = "Egna profiler sparas direkt, och kan exporteras till en fil och importeras på en annan dator. "
-                    + "Inställningarna under Prestanda ingår inte i profilerna.\n\n"
-                    + "Bildröret ritas av grafikkortet. Den lilla bilden i Windows inställningar för skärmsläckare "
-                    + "visas utan effekterna.",
+                Text = "Your own profiles are saved at once, and can be exported to a file and imported on another computer. "
+                    + "The settings under Performance are not part of the profiles.\n\n"
+                    + "The picture tube is drawn by the graphics card. The small picture in Windows' Screen Saver Settings "
+                    + "is shown without the effects.",
             };
             t.Controls.Add(note, 0, 2);
             t.SetColumnSpan(note, 2);
@@ -812,22 +812,22 @@ namespace AsciiSS
             if (profileBox == null) return;
             var match = profileBox.Items.Cast<Profile>().FirstOrDefault(Matches);
             profileBox.SelectedItem = match;
-            profileState.Text = match == null ? "ändrad" : "";
+            profileState.Text = match == null ? "changed" : "";
             removeProfile.Enabled = match != null && !match.BuiltIn;
         }
 
         void SaveProfile()
         {
             var match = profileBox.SelectedItem as Profile;
-            string name = AskName("Spara profil", "Namn på profilen:", match != null && !match.BuiltIn ? match.Name : "");
+            string name = AskName("Save profile", "Name of the profile:", match != null && !match.BuiltIn ? match.Name : "");
             if (name == null) return;
             if (Profile.BuiltIns.Any(p => string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase)))
             {
-                MessageBox.Show(this, "\"" + name + "\" är en av de färdiga profilerna. Välj ett annat namn.", Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "\"" + name + "\" is one of the ready-made profiles. Choose another name.", Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (Profile.Users().Any(p => string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase))
-                && MessageBox.Show(this, "Det finns redan en profil som heter \"" + name + "\". Vill du ersätta den?", Program.Title,
+                && MessageBox.Show(this, "There is already a profile called \"" + name + "\". Do you want to replace it?", Program.Title,
                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -838,7 +838,7 @@ namespace AsciiSS
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, "Det gick inte att spara profilen: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Could not save the profile: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             FillProfiles();
         }
@@ -846,7 +846,7 @@ namespace AsciiSS
         void RemoveProfile()
         {
             if (!(profileBox.SelectedItem is Profile p) || p.BuiltIn) return;
-            if (MessageBox.Show(this, "Ta bort profilen \"" + p.Name + "\"? Inställningarna i panelen ändras inte.", Program.Title,
+            if (MessageBox.Show(this, "Remove the profile \"" + p.Name + "\"? The settings in the panel do not change.", Program.Title,
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -857,13 +857,13 @@ namespace AsciiSS
 
         void ImportProfile()
         {
-            using (var d = new OpenFileDialog { Filter = "Bildrörsprofil (*.json)|*.json|Alla filer (*.*)|*.*", Title = "Importera profil" })
+            using (var d = new OpenFileDialog { Filter = "Picture tube profile (*.json)|*.json|All files (*.*)|*.*", Title = "Import profile" })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
                     var p = Profile.FromJson(File.ReadAllText(d.FileName));
-                    if (Profile.BuiltIns.Any(b => string.Equals(b.Name, p.Name, StringComparison.CurrentCultureIgnoreCase))) p.Name += " (importerad)";
+                    if (Profile.BuiltIns.Any(b => string.Equals(b.Name, p.Name, StringComparison.CurrentCultureIgnoreCase))) p.Name += " (imported)";
                     p.SaveAsUser();
                     p.ApplyTo(working.Tube);
                     FillProfiles();
@@ -872,17 +872,17 @@ namespace AsciiSS
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show(this, "Det gick inte att importera profilen: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Could not import the profile: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
 
         void ExportProfile()
         {
-            string name = (profileBox.SelectedItem as Profile)?.Name ?? "Min profil";
+            string name = (profileBox.SelectedItem as Profile)?.Name ?? "My profile";
             using (var d = new SaveFileDialog
             {
-                Filter = "Bildrörsprofil (*.json)|*.json", Title = "Exportera profil", DefaultExt = "json",
+                Filter = "Picture tube profile (*.json)|*.json", Title = "Export profile", DefaultExt = "json",
                 FileName = string.Concat(name.Split(Path.GetInvalidFileNameChars())) + ".json",
             })
             {
@@ -893,7 +893,7 @@ namespace AsciiSS
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show(this, "Det gick inte att spara filen: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, "Could not save the file: " + e.Message, Program.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -909,7 +909,7 @@ namespace AsciiSS
             {
                 var box = new TextBox { Text = initial, Width = S(300), Margin = S(0, 6, 0, 12) };
                 var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true, MinimumSize = new Size(S(88), 0) };
-                var cancel = new Button { Text = "Avbryt", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(88), 0) };
+                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(88), 0) };
                 var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty };
                 buttons.Controls.Add(cancel);
                 buttons.Controls.Add(ok);

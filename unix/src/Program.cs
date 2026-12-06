@@ -16,7 +16,7 @@ namespace AsciiSS
   asciiss -root                    on the root window, as XScreenSaver runs it
   asciiss -window-id 0x2a00007     in someone else's window
 
-On macOS the screen saver is ASCII-skärmsläckare.saver, and asciiss draws it with no
+On macOS the screen saver is ASCII Screen Saver.saver, and asciiss draws it with no
 window, into a picture: asciiss -snap out.png 5 [1280x720] [-software]. That needs nobody
 at the screen; -software asks for Apple's software renderer, as over ssh.
 
@@ -28,7 +28,7 @@ at the screen; -software asks for Apple's software renderer, as over ssh.
 With any of them:
 
   -anim reef | shadertoy | random | cycle    the animation
-  -profile ""Grön fosfor""                     a picture-tube profile (list shows them)
+  -profile ""Green phosphor""                  a picture-tube profile (list shows them)
   -flat                                      the picture tube without its effects
   -set tube.bloom=0.8                        any setting, as list shows them; again for more
   -seed 42                                   the same scene each time

@@ -18,7 +18,7 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
         // the host process is not the active application, and must not become it
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 380),
                         styleMask: [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = "ASCII-skärmsläckare"
+        panel.title = "ASCII Screen Saver"
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         super.init()
@@ -99,7 +99,7 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
 
         let grid = NSGridView(views: [
             [label("Animation:"), popup("general.animation", lib.lines("choices:general.animation"), lib.get("general.animation"))],
-            [label("Bildrör:"), popup("profile", [(key: "", label: "Som nu")] + lib.lines("profiles"), "")],
+            [label("Picture tube:"), popup("profile", [(key: "", label: "As it is")] + lib.lines("profiles"), "")],
             [label("Shader:"), popup("shadertoy.shader", lib.lines("shaders"), lib.get("shadertoy.shader"))],
         ])
         grid.column(at: 0).xPlacement = .trailing
@@ -112,13 +112,13 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
         grid.heightAnchor.constraint(equalToConstant: natural.height).isActive = true
 
         let note = NSTextField(wrappingLabelWithString:
-            "Bildrörets effekter, typsnittet och allt annat finns i inställningsfilen. "
-            + "Där kan du också spara egna profiler som [profiles/Namn].")
+            "The picture tube's effects, the font and everything else are in the settings file. "
+            + "There you can also save profiles of your own, as [profiles/Name].")
         note.textColor = .secondaryLabelColor
         note.preferredMaxLayoutWidth = 420
 
-        let file = NSButton(title: "Visa inställningsfilen", target: self, action: #selector(showFile))
-        let done = NSButton(title: "Klar", target: self, action: #selector(finish))
+        let file = NSButton(title: "Show the Settings File", target: self, action: #selector(showFile))
+        let done = NSButton(title: "Done", target: self, action: #selector(finish))
         done.keyEquivalent = "\r"
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -127,9 +127,9 @@ final class OptionsPanel: NSObject, NSWindowDelegate {
 
         let stack = NSStackView(views: [
             grid,
-            check("shadertoy.rotate", "Visa alla shaders i tur och ordning", lib),
-            check("reef.music", "Musik till revet", lib),
-            check("reef.hud", "Statusrad på revet", lib),
+            check("shadertoy.rotate", "Show all shaders in turn", lib),
+            check("reef.music", "Music with the reef", lib),
+            check("reef.hud", "Status line on the reef", lib),
             note,
             buttons,
         ])

@@ -5,9 +5,6 @@ picture tube in the style of [cool-retro-term](https://github.com/Swordfish90/co
 with bloom, burn-in, scanlines and static noise. It has a settings panel and is built so
 that it is easy to add more animations, each with settings of its own.
 
-The program and its settings panel are in Swedish. Where this page names something in
-the program, the Swedish name comes first, with the English in brackets.
-
 ## Built on
 
 - **[ASCII Reef](https://github.com/a0s/ascii-reef)** by a0s (MIT): the reef with the
@@ -32,7 +29,7 @@ animations.
    below) and take `dist\AsciiSS.scr`. The file is not signed, so Windows may warn about
    it the first time; then choose **More info → Run anyway**.
 2. Right-click `AsciiSS.scr` and choose **Install**. You can also copy the file to
-   `C:\Windows\System32` and choose *ASCII-skärmsläckare* under
+   `C:\Windows\System32` and choose *AsciiSS* under
    **Settings → Personalization → Lock screen → Screen saver**.
 3. **Settings…** in the same dialog opens the settings panel. You can also double-click
    `AsciiSS.scr` or run `AsciiSS.scr /c`.
@@ -45,10 +42,10 @@ processor, but without the picture tube's effects.
 
 | Animation | Settings |
 |---|---|
-| **Revet** (the reef): the coral reef from [ASCII Reef](https://github.com/a0s/ascii-reef) by a0s, with a fish, a crab, an anemone and music | fish, crab, the crab's legs, the fish's lowest level, status line, music and volume |
+| **Reef**: the coral reef from [ASCII Reef](https://github.com/a0s/ascii-reef) by a0s, with a fish, a crab, an anemone and music | fish, crab, the crab's legs, the fish's lowest level, status line, music and volume |
 | **Shadertoy**: any shader from [shadertoy.com](https://www.shadertoy.com), or one of the eight that come with it, drawn in characters (see below) | which shader, all of them in turn, speed, how the characters are chosen, contrast, strength of colors, background |
 
-On the **Allmänt** (General) page you choose an animation, a random one on each screen,
+On the **General** page you choose an animation, a random one on each screen,
 or that they take turns every few minutes with a fade between them.
 
 ## Shadertoy
@@ -67,9 +64,9 @@ characters, on the picture tube like everything else. Each cell of the grid cove
 - A character is only changed when another one is clearly better, so that the picture
   does not flicker.
 
-Eight shaders come with it. Four were written for the screen saver: *Former* (shapes: a
-ball, a box and a ring over a chequered floor), *Tunnel*, *Plasma* and *Hav i
-solnedgång* (sea at sunset). Four are by other people on Shadertoy and are kept as they
+Eight shaders come with it. Four were written for the screen saver: *Shapes* (a ball, a
+box and a ring over a chequered floor), *Tunnel*, *Plasma* and *Sea at sunset*. Four are
+by other people on Shadertoy and are kept as they
 were, in `core/Animations/Shadertoy/Shaders`, with their authors' own words at the top,
 or who made them and under what license:
 
@@ -89,22 +86,22 @@ To add another one the same way: put its code in a `.glsl` file in that folder a
 
 The panel's **Shadertoy** page has three ways:
 
-- **Hämta från Shadertoy …** (fetch from Shadertoy): paste the link, for example
+- **Fetch from Shadertoy …**: paste the link, for example
   `https://www.shadertoy.com/view/XsXXDn`. It needs an API key of your own, which you get
   at [shadertoy.com/myapps](https://www.shadertoy.com/myapps). The key is stored
   encrypted for your Windows user. The API only hands out shaders that their author has
   set to *Public + API*. Textures the shader reads are fetched with it. Shadertoy may
   also refuse programs like this one; the dialog then answers with 403.
-- **Klistra in kod …** (paste code): copy the code from the shader's tabs on Shadertoy
+- **Paste code …**: copy the code from the shader's tabs on Shadertoy
   (Image, and Common and Buffer A–D if it has them). The buffers are connected to
   `iChannel0`–`3` in the order A to D, in every pass. Channels without a buffer read
   noise. The shader is tried before it is added, so errors show at once with line
   numbers.
-- **Importera fil …** (import a file): Shadertoy's JSON (as the API gives it) or a file
+- **Import file …**: Shadertoy's JSON (as the API gives it) or a file
   with the code of the Image pass (`.glsl`, `.frag`, `.txt`).
 
 Shaders are saved as JSON in `%LOCALAPPDATA%\AsciiSS\Shadertoy`, and textures in `media`
-under it. **Öppna mappen** (open the folder) opens it. A texture that is missing is
+under it. **Open the folder** opens it. A texture that is missing is
 replaced with noise; put the file in `media` under the same name as on Shadertoy and it is
 used.
 
@@ -122,17 +119,16 @@ Shadertoy needs OpenGL 3.3. Without it, the animation shows a message instead.
 
 ![The settings panel](docs/panel.png)
 
-- **On the left** are the pages: Allmänt (General), Bildrör (Picture tube) with five
-  pages under it, and a page for each animation.
+- **On the left** are the pages: General, Picture tube with five pages under it, and a
+  page for each animation.
 - **In the middle** are the settings. Hold the mouse pointer over a setting and it is
   explained at the bottom. Settings that do nothing with the others as they stand are
-  grey, for example *Ramens glans* (frame shininess) without a frame.
+  grey, for example *Frame shininess* without a frame.
 - **On the right** is a preview that shows each change at once, even before you save.
-  *Visa* (show) chooses which animation it shows.
-- **Provkör i helskärm** (try in full screen) starts the screen saver with the settings
-  in the panel, saved or not.
-- **Standardvärden** (defaults) resets the page you are on. **Verkställ** (apply) saves
-  without closing the panel.
+  *Show* chooses which animation it shows.
+- **Try full screen** starts the screen saver with the settings in the panel, saved or
+  not.
+- **Defaults** resets the page you are on. **Apply** saves without closing the panel.
 
 The panel builds itself from the list of settings. A new animation or a new setting thus
 gets its page, its controls and its place in the registry without any code in the panel.
@@ -145,32 +141,32 @@ listed below. They apply to every animation.
 
 | Page | Setting | In cool-retro-term | What it does |
 |---|---|---|---|
-| Effekter (effects) | Glöd | Bloom | a soft glow around everything that shines |
-| | Efterglöd | Burn-in | the light lingers in the phosphor after it has moved |
-| | Brus | Static noise | snow in the picture, most in the middle |
-| | Darrning | Jitter | the picture trembles point by point |
-| | Ljuslinje | Glow line | a bright band that sweeps down the screen |
-| | Flimmer | Flickering | the brightness flutters |
-| | Horisontell synk | Horizontal sync | the picture now and then jerks sideways |
-| | Färgförskjutning | RGB shift | red, green and blue slide apart |
-| | Omgivningsljus | Ambient light | the room's light reflects in the glass |
-| | Ramens glans | Frame shininess | the screen's light reflects in the frame |
-| Skärm (screen) | Ljusstyrka | Brightness | |
-| | Kontrast | Contrast | lower makes the black lighter and the characters fainter |
-| | Rastrering | Rasterization | none, scanlines, pixels or subpixels |
-| | Ram | Frame size | a frame around the screen |
-| | Marginal | Frame margin | a dark border between frame and picture |
-| | Hörnradie | Screen radius | rounded corners |
-| Färger (colors) | Färg | Chroma color | from one color (a green or amber monitor) to the animation's own |
-| | Blekning | Saturation color | pulls the character color toward white |
-| | Teckenfärg, Bakgrund, Ramfärg | Font, Background, Frame color | |
-| Tecken (characters) | Typsnitt | Font | every installed font with characters of equal width |
-| | Pixliga tecken | (the low-resolution fonts) | sharp characters of 8 × 16 points |
-| | Storlek, Bredd, Radavstånd | Font scaling, Font width, Line spacing | |
-| Prestanda (performance) | Bilder per sekund | Effects FPS | 20, 30 or 60 |
-| | Texturkvalitet | Texture quality | the resolution the picture is drawn in |
-| | Glödens kvalitet | Bloom quality | |
-| | Efterglödens kvalitet | Burn-in quality | |
+| Effects | Bloom | Bloom | a soft glow around everything that shines |
+| | Burn-in | Burn-in | the light lingers in the phosphor after it has moved |
+| | Static noise | Static noise | snow in the picture, most in the middle |
+| | Jitter | Jitter | the picture trembles point by point |
+| | Glow line | Glow line | a bright band that sweeps down the screen |
+| | Flickering | Flickering | the brightness flutters |
+| | Horizontal sync | Horizontal sync | the picture now and then jerks sideways |
+| | RGB shift | RGB shift | red, green and blue slide apart |
+| | Ambient light | Ambient light | the room's light reflects in the glass |
+| | Frame shininess | Frame shininess | the screen's light reflects in the frame |
+| Screen | Brightness | Brightness | |
+| | Contrast | Contrast | lower makes the black lighter and the characters fainter |
+| | Rasterization | Rasterization | none, scanlines, pixels or subpixels |
+| | Frame | Frame size | a frame around the screen |
+| | Margin | Frame margin | a dark border between frame and picture |
+| | Corner radius | Screen radius | rounded corners |
+| Colors | Color | Chroma color | from one color (a green or amber monitor) to the animation's own |
+| | Bleaching | Saturation color | pulls the font color toward white |
+| | Font color, Background, Frame color | Font, Background, Frame color | |
+| Characters | Font | Font | every installed font with characters of equal width |
+| | Pixel font | (the low-resolution fonts) | sharp characters of 8 × 16 points |
+| | Size, Width, Line spacing | Font scaling, Font width, Line spacing | |
+| Performance | Frames per second | Effects FPS | 20, 30 or 60 |
+| | Texture quality | Texture quality | the resolution the picture is drawn in |
+| | Bloom quality | Bloom quality | |
+| | Burn-in quality | Burn-in quality | |
 
 **Left out:**
 
@@ -181,7 +177,7 @@ listed below. They apply to every animation.
   menu bar, scrolling.
 
 cool-retro-term has low-resolution fonts of its own, such as Apple ][ and IBM VGA. They
-are not included here. *Pixliga tecken* (pixelated characters) instead draws the chosen
+are not included here. *Pixel font* instead draws the chosen
 font sharply at 8 × 16 points.
 
 ### Profiles
@@ -189,24 +185,27 @@ font sharply at 8 × 16 points.
 A profile is a set of picture-tube settings with a name. The ready-made profiles are:
 
 - Standard
-- Grön fosfor (green phosphor)
-- Bärnsten (amber)
-- Vit fosfor (white phosphor)
-- Gammal färg-tv (old color TV)
-- Pixlig (pixelated)
-- Ren bild (clean picture)
+- Green phosphor
+- Amber
+- White phosphor
+- Old color TV
+- Pixelated
+- Clean picture
 
-On the **Bildrör** (picture tube) page you choose a profile and then fine-tune it on the
-pages under it. **Spara som …** (save as) saves a profile of your own. **Exportera …**
-(export) and **Importera …** (import) move a profile as a JSON file, for example:
+Up to version 1.2 they had Swedish names, such as *Grön fosfor*; `/profile` still takes
+those.
+
+On the **Picture tube** page you choose a profile and then fine-tune it on the pages under
+it. **Save as …** saves a profile of your own. **Export …** and **Import …** move a
+profile as a JSON file, for example:
 
 ```json
 {"format":"asciiss-profile","version":1,"name":"My profile",
  "settings":{"bloom":"0.75","fontColor":"#33FF66","chroma":"0","rasterization":"scanlines"}}
 ```
 
-Settings missing from the file get their default values. What is under *Prestanda*
-(performance) is not part of the profiles.
+Settings missing from the file get their default values. What is under *Performance* is
+not part of the profiles.
 
 ## Build
 
@@ -219,7 +218,7 @@ The result is `bin\Release\net48\AsciiSS.exe`, which is copied to `dist\AsciiSS.
 ## The command line
 
 The screen saver's own modes are `/s` (full screen), `/p <hwnd>` (the small picture in
-the Windows dialog) and `/c` (the panel). `/c /page Effekter` opens the panel on a given
+the Windows dialog) and `/c` (the panel). `/c /page Effects` opens the panel on a given
 page. For trying things out there is also:
 
 ```text
@@ -235,7 +234,7 @@ them too):
 
 ```text
 /anim shadertoy           the animation (reef, shadertoy), or random or cycle
-/profile "Grön fosfor"    a picture-tube profile
+/profile "Green phosphor" a picture-tube profile
 /flat                     the picture tube without its effects
 /set tube.bloom=0.8       any setting, as /list shows them; repeat for more
 /seed 42                  the same scene every time

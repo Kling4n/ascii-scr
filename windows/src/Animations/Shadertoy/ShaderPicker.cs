@@ -35,7 +35,7 @@ namespace AsciiSS.Shadertoy
         {
             public Shader Shader;
             public override string ToString() =>
-                Shader.BuiltIn ? Shader.Name + "  (följer med)"
+                Shader.BuiltIn ? Shader.Name + "  (built in)"
                 : Shader.Author.Length > 0 ? Shader.Name + "  – " + Shader.Author : Shader.Name;
         }
 
@@ -62,11 +62,11 @@ namespace AsciiSS.Shadertoy
                 buttons.Controls.Add(b);
                 return b;
             }
-            var fetch = Btn("Hämta från Shadertoy …");
-            var paste = Btn("Klistra in kod …");
-            var import = Btn("Importera fil …");
-            var remove = Btn("Ta bort");
-            var folder = Btn("Öppna mappen");
+            var fetch = Btn("Fetch from Shadertoy …");
+            var paste = Btn("Paste code …");
+            var import = Btn("Import file …");
+            var remove = Btn("Remove");
+            var folder = Btn("Open the folder");
             panel.Controls.Add(title, 0, 0);
             panel.Controls.Add(list, 0, 1);
             panel.Controls.Add(buttons, 0, 2);
@@ -86,11 +86,11 @@ namespace AsciiSS.Shadertoy
                     return;
                 }
                 var lines = new List<string>();
-                // the built-ins say "följer med skärmsläckaren" as their origin; those by others say where they are from
+                // the built-ins say "comes with the screen saver" as their origin; those by others say where they are from
                 bool borrowed = s.BuiltIn && s.Origin.StartsWith("shadertoy.com", StringComparison.OrdinalIgnoreCase);
-                string from = s.BuiltIn && !borrowed ? "Följer med skärmsläckaren." : s.Origin.Length > 0 ? "Från " + s.Origin + "." : "";
-                if (s.Author.Length > 0 && (!s.BuiltIn || borrowed)) from = "Av " + s.Author + (s.Origin.Length > 0 ? ", från " + s.Origin : "") + ".";
-                if (borrowed) from = from.TrimEnd('.') + ". Följer med skärmsläckaren.";
+                string from = s.BuiltIn && !borrowed ? "Comes with the screen saver." : s.Origin.Length > 0 ? "From " + s.Origin + "." : "";
+                if (s.Author.Length > 0 && (!s.BuiltIn || borrowed)) from = "By " + s.Author + (s.Origin.Length > 0 ? ", from " + s.Origin : "") + ".";
+                if (borrowed) from = from.TrimEnd('.') + ". Comes with the screen saver.";
                 if (from.Length > 0) lines.Add(from);
                 if (s.Description.Length > 0)
                 {
@@ -98,17 +98,17 @@ namespace AsciiSS.Shadertoy
                     lines.Add(d.Length > 220 ? d.Substring(0, 217) + " …" : d);
                 }
                 int buffers = s.Buffers.Count();
-                if (buffers > 0) lines.Add(buffers == 1 ? "Ritas i två steg (en buffer och bilden)." : "Ritas i " + (buffers + 1) + " steg (" + buffers + " buffrar och bilden).");
+                if (buffers > 0) lines.Add(buffers == 1 ? "Drawn in two steps (a buffer and the picture)." : "Drawn in " + (buffers + 1) + " steps (" + buffers + " buffers and the picture).");
                 var missing = Library.MissingMedia(s);
                 if (missing.Count > 0)
                 {
-                    lines.Add("Saknar " + (missing.Count == 1 ? "en textur" : missing.Count + " texturer") + " (brus visas i stället): "
-                        + string.Join(", ", missing.Select(Path.GetFileName)) + ". Lägg filerna i mappen media under shadermappen.");
+                    lines.Add("Missing " + (missing.Count == 1 ? "a texture" : missing.Count + " textures") + " (noise shows instead): "
+                        + string.Join(", ", missing.Select(Path.GetFileName)) + ". Put the files in the media folder in the shader folder.");
                 }
                 var odd = s.Unsupported.ToList();
-                if (odd.Count > 0) lines.Add("Läser " + string.Join(", ", odd) + ", som inte finns här; de kanalerna är svarta.");
+                if (odd.Count > 0) lines.Add("Reads " + string.Join(", ", odd) + ", which there is none of here; those channels are black.");
                 ShaderScene.Status.TryGetValue(s.Id, out shownStatus);
-                if (shownStatus != null) lines.Add("Gick inte att köra senast:\n" + shownStatus);
+                if (shownStatus != null) lines.Add("Could not be run last time:\n" + shownStatus);
                 info.Text = string.Join("\n", lines);
                 info.ForeColor = shownStatus != null ? Color.Firebrick : SystemColors.GrayText;
             }
@@ -167,8 +167,8 @@ namespace AsciiSS.Shadertoy
             {
                 using (var d = new OpenFileDialog
                 {
-                    Title = "Importera shader",
-                    Filter = "Shaders (*.json; *.glsl; *.frag; *.txt)|*.json;*.glsl;*.frag;*.txt|Alla filer (*.*)|*.*",
+                    Title = "Import shader",
+                    Filter = "Shaders (*.json; *.glsl; *.frag; *.txt)|*.json;*.glsl;*.frag;*.txt|All files (*.*)|*.*",
                 })
                 {
                     if (d.ShowDialog(panel.FindForm()) != DialogResult.OK) return;
@@ -178,7 +178,7 @@ namespace AsciiSS.Shadertoy
                     }
                     catch (Exception x)
                     {
-                        MessageBox.Show(panel.FindForm(), "Filen gick inte att läsa som en shader.\n\n" + x.Message, "Importera shader",
+                        MessageBox.Show(panel.FindForm(), "The file could not be read as a shader.\n\n" + x.Message, "Import shader",
                                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
@@ -187,7 +187,7 @@ namespace AsciiSS.Shadertoy
             {
                 var s = Chosen();
                 if (s == null || s.BuiltIn) return;
-                if (MessageBox.Show(panel.FindForm(), "Ta bort \"" + s.Name + "\" ur listan? Filen med shadern raderas.", "Ta bort shader",
+                if (MessageBox.Show(panel.FindForm(), "Remove \"" + s.Name + "\" from the list? The shader's file is deleted.", "Remove shader",
                                     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
                 try
                 {
@@ -195,7 +195,7 @@ namespace AsciiSS.Shadertoy
                 }
                 catch (Exception x)
                 {
-                    MessageBox.Show(panel.FindForm(), x.Message, "Ta bort shader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(panel.FindForm(), x.Message, "Remove shader", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 Choose(Builtin.All[0].Id);
@@ -209,7 +209,7 @@ namespace AsciiSS.Shadertoy
                 }
                 catch (Exception x)
                 {
-                    MessageBox.Show(panel.FindForm(), x.Message, "Shadermappen", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(panel.FindForm(), x.Message, "Shader folder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
 
@@ -244,7 +244,7 @@ namespace AsciiSS.Shadertoy
         static FlowLayoutPanel Buttons(Form f, string ok, out Button okButton)
         {
             var row = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = S(0, 10, 0, 0) };
-            var cancel = new Button { Text = "Avbryt", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(90), S(28)) };
+            var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true, MinimumSize = new Size(S(90), S(28)) };
             okButton = new Button { Text = ok, AutoSize = true, MinimumSize = new Size(S(90), S(28)) };
             row.Controls.Add(cancel);
             row.Controls.Add(okButton);
@@ -256,7 +256,7 @@ namespace AsciiSS.Shadertoy
         /// <summary>Asks for a link and a key and fetches the shader. Its id in the library, or null.</summary>
         static string FetchDialog(IWin32Window owner)
         {
-            using (var f = Dialog("Hämta från Shadertoy"))
+            using (var f = Dialog("Fetch from Shadertoy"))
             {
                 int w = S(420);
                 var t = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
@@ -273,21 +273,21 @@ namespace AsciiSS.Shadertoy
                 }
                 catch { }
                 var key = new TextBox { Width = w, UseSystemPasswordChar = true, Text = Online.Key, Margin = S(0, 0, 0, 2) };
-                var get = new LinkLabel { Text = "Skaffa en nyckel på shadertoy.com/myapps", AutoSize = true, Margin = S(0, 0, 0, 6) };
+                var get = new LinkLabel { Text = "Get a key at shadertoy.com/myapps", AutoSize = true, Margin = S(0, 0, 0, 6) };
                 get.LinkClicked += (o, e) =>
                 {
                     try { Process.Start("https://www.shadertoy.com/myapps"); } catch { }
                 };
                 var status = L("", false);
-                t.Controls.Add(L("Länk till shadern, som https://www.shadertoy.com/view/XsXXDn"));
+                t.Controls.Add(L("Link to the shader, such as https://www.shadertoy.com/view/XsXXDn"));
                 t.Controls.Add(url);
-                t.Controls.Add(L("Din API-nyckel från Shadertoy (sparas krypterad för din Windows-användare)"));
+                t.Controls.Add(L("Your API key from Shadertoy (kept encrypted for your Windows user)"));
                 t.Controls.Add(key);
                 t.Controls.Add(get);
-                t.Controls.Add(L("Shadertoy lämnar bara ut shaders som skaparen har satt till \"Public + API\". "
-                    + "För andra: öppna shadern på Shadertoy, kopiera koden i flikarna och använd Klistra in kod.", grey: true));
+                t.Controls.Add(L("Shadertoy only hands out shaders their author has set to \"Public + API\". "
+                    + "For others: open the shader on Shadertoy, copy the code in its tabs and use Paste code.", grey: true));
                 t.Controls.Add(status);
-                t.Controls.Add(Buttons(f, "Hämta", out Button ok));
+                t.Controls.Add(Buttons(f, "Fetch", out Button ok));
                 f.Controls.Add(t);
 
                 string added = null;
@@ -295,7 +295,7 @@ namespace AsciiSS.Shadertoy
                 {
                     ok.Enabled = url.Enabled = key.Enabled = false;
                     status.ForeColor = SystemColors.ControlText;
-                    status.Text = "Hämtar …";
+                    status.Text = "Fetching …";
                     string link = url.Text, k = key.Text;
                     try
                     {
@@ -308,9 +308,9 @@ namespace AsciiSS.Shadertoy
                         added = Library.Add(s);
                         if (missing.Count > 0)
                         {
-                            MessageBox.Show(f, "\"" + s.Name + "\" är hämtad, men " + (missing.Count == 1 ? "en textur" : missing.Count + " texturer")
-                                + " gick inte att hämta, så den läser brus i stället:\n\n" + string.Join("\n", missing.Select(Path.GetFileName))
-                                + "\n\nLägg filerna i mappen media under shadermappen om du har dem.", "Hämta från Shadertoy",
+                            MessageBox.Show(f, "\"" + s.Name + "\" is fetched, but " + (missing.Count == 1 ? "a texture" : missing.Count + " textures")
+                                + " could not be, so it reads noise instead:\n\n" + string.Join("\n", missing.Select(Path.GetFileName))
+                                + "\n\nPut the files in the media folder in the shader folder if you have them.", "Fetch from Shadertoy",
                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
                         }
                         f.DialogResult = DialogResult.OK;
@@ -330,7 +330,7 @@ namespace AsciiSS.Shadertoy
         /// <summary>Takes code pasted from Shadertoy's tabs. Its id in the library, or null.</summary>
         static string PasteDialog(IWin32Window owner)
         {
-            using (var f = Dialog("Klistra in kod"))
+            using (var f = Dialog("Paste code"))
             {
                 int w = S(640);
                 var t = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, Dock = DockStyle.Fill };
@@ -357,14 +357,14 @@ namespace AsciiSS.Shadertoy
                     code[tab] = box;
                 }
                 var status = L("");
-                t.Controls.Add(L("Namn"));
+                t.Controls.Add(L("Name"));
                 t.Controls.Add(name);
-                t.Controls.Add(L("Klistra in koden från shaderns flikar på Shadertoy. Image behövs; de andra bara om shadern har dem. "
-                    + "Buffrarna kopplas till iChannel0, 1, 2 och 3 i ordningen A till D, i alla steg; kanaler utan buffer läser brus. "
-                    + "Om shadern på Shadertoy kopplar kanalerna annorlunda, ändra iChannel-numren i koden.", grey: true));
+                t.Controls.Add(L("Paste the code from the shader's tabs on Shadertoy. Image is needed; the others only if the shader has them. "
+                    + "The buffers are wired to iChannel0, 1, 2 and 3 in the order A to D, in every step; channels with no buffer read noise. "
+                    + "If the shader on Shadertoy wires its channels differently, change the iChannel numbers in the code.", grey: true));
                 t.Controls.Add(tabs);
                 t.Controls.Add(status);
-                t.Controls.Add(Buttons(f, "Lägg till", out Button ok));
+                t.Controls.Add(Buttons(f, "Add", out Button ok));
                 f.Controls.Add(t);
 
                 string added = null;
@@ -387,7 +387,7 @@ namespace AsciiSS.Shadertoy
                     if (error != null)
                     {
                         status.ForeColor = Color.Firebrick;
-                        status.Text = "Shadern gick inte att köra:\n" + error;
+                        status.Text = "The shader could not be run:\n" + error;
                         return;
                     }
                     try

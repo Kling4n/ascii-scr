@@ -9,20 +9,20 @@ namespace AsciiSS
     {
         public const string Random = "random", Cycle = "cycle";
 
-        public static readonly Section GeneralSection = new Section("general", "Allmänt", new Option[]
+        public static readonly Section GeneralSection = new Section("general", "General", new Option[]
         {
             new Choice
             {
                 Key = "animation", Label = "Animation", Value = Animation.All[0].Id,
                 Items = Animation.All.Select(a => (a.Id, a.Name))
-                    .Concat(new[] { (Random, "Slumpa en på varje skärm"), (Cycle, "Växla mellan alla") }).ToArray(),
-                Help = "Vad skärmsläckaren visar. Med flera skärmar får varje skärm sin egen himmel, sitt eget rev och så vidare.",
+                    .Concat(new[] { (Random, "A random one on each screen"), (Cycle, "Take turns, all of them") }).ToArray(),
+                Help = "What the screen saver shows. With several screens, each screen gets its own sky, its own reef and so on.",
             },
             new Slider
             {
-                Key = "minutes", Label = "Byt efter", Min = 1, Max = 30, Step = 1, Value = 5,
+                Key = "minutes", Label = "Switch after", Min = 1, Max = 30, Step = 1, Value = 5,
                 Show = v => Math.Round(v) + " min", EnabledWhen = v => v.Text("animation") == Cycle,
-                Help = "Hur länge varje animation visas innan nästa tar vid.",
+                Help = "How long each animation is shown before the next one takes over.",
             },
         });
 

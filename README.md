@@ -25,14 +25,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT license"></a>
 </p>
 
-The screen saver and its settings are in Swedish. Where this page names something in the
-program, the Swedish name comes first, with the English in brackets. The animations, the
-picture tube and the settings are the same on all three systems; what differs is where
-the settings are changed and how the screen saver is installed.
+The animations, the picture tube and the settings are the same on all three systems; what
+differs is where the settings are changed and how the screen saver is installed.
 
 ## Animations
 
-### The reef (*Revet*)
+### The reef
 
 The coral reef from ASCII Reef by a0s. A clownfish lives in a sea anemone, a crab keeps to
 the sand around it, and a slow underwater soundtrack plays. You can turn the fish, the
@@ -49,7 +47,7 @@ bright, from `.` to `@`. Eight shaders come with it:
 <table>
   <tr>
     <td width="50%"><img src="windows/docs/clips/former.webp" alt="A shape that changes between a ball, a box and a ring over a chequered floor, drawn in characters"><br>
-      <b>Shapes</b> (<i>Former</i>): a shape that changes between a ball, a box and a ring over a chequered floor.</td>
+      <b>Shapes</b>: a shape that changes between a ball, a box and a ring over a chequered floor.</td>
     <td width="50%"><img src="windows/docs/clips/tunnel.webp" alt="A winding chequered tunnel, drawn in characters"><br>
       <b>Tunnel</b>: an endless chequered tunnel that winds.</td>
   </tr>
@@ -57,7 +55,7 @@ bright, from `.` to `@`. Eight shaders come with it:
     <td><img src="windows/docs/clips/plasma.webp" alt="Colored waves running through each other, drawn in characters"><br>
       <b>Plasma</b>: the demoscene's classic plasma, waves running through each other in every color.</td>
     <td><img src="windows/docs/clips/hav.webp" alt="Waves rolling toward a setting sun, drawn in characters"><br>
-      <b>Sea at sunset</b> (<i>Hav i solnedgång</i>): waves rolling toward a setting sun.</td>
+      <b>Sea at sunset</b>: waves rolling toward a setting sun.</td>
   </tr>
   <tr>
     <td><img src="windows/docs/clips/universe-within.webp" alt="A glittering web of points and lines, drawn in characters"><br>
@@ -81,7 +79,7 @@ link and an API key of your own, paste the code, or import a file. Image, Common
 Buffer A–D and textures work. All the shaders can also take turns, and you can set the
 speed, the contrast, the strength of the colors and how the characters are chosen.
 
-On the **Allmänt** (General) page you choose an animation, a random one on each screen, or
+On the **General** page you choose an animation, a random one on each screen, or
 that they take turns every few minutes with a fade between them.
 
 ## The picture tube
@@ -93,17 +91,17 @@ ambient light, rasterization (scanlines, pixels or subpixels), frame, rounded co
 colors and fonts. The curved screen is left out, and so is what only belongs to a terminal
 window. The picture tube is drawn by the graphics card with OpenGL.
 
-There are ready-made profiles: *Standard*, *Grön fosfor* (green phosphor), *Bärnsten*
-(amber), *Vit fosfor* (white phosphor), *Gammal färg-tv* (old color TV), *Pixlig*
-(pixelated) and *Ren bild* (clean picture). Your own profiles can be saved, exported and
-imported as JSON.
+There are ready-made profiles: *Standard*, *Green phosphor*, *Amber*, *White phosphor*,
+*Old color TV*, *Pixelated* and *Clean picture*. Your own profiles can be saved, exported
+and imported as JSON. Up to version 1.2 the program was in Swedish; `-profile` still takes
+the profiles' old names, such as *Grön fosfor*.
 
 <table>
   <tr>
     <td width="50%"><img src="windows/docs/clips/gron-fosfor.webp" alt="The reef in green, as on an old green monitor"><br>
-      The reef with the <b>Grön fosfor</b> (green phosphor) profile.</td>
+      The reef with the <b>Green phosphor</b> profile.</td>
     <td width="50%"><img src="windows/docs/clips/barnsten.webp" alt="Shapes in amber, as on an old amber monitor"><br>
-      Shapes with the <b>Bärnsten</b> (amber) profile.</td>
+      Shapes with the <b>Amber</b> profile.</td>
   </tr>
 </table>
 
@@ -113,8 +111,8 @@ imported as JSON.
 
 On Windows every setting is in the settings panel. Its pages are on the left: General,
 the picture tube with five pages under it, and a page for each animation. On the right,
-every change shows at once in a preview, even before you save it. **Provkör i helskärm**
-(try in full screen) starts the screen saver with the settings as they stand.
+every change shows at once in a preview, even before you save it. **Try full screen**
+starts the screen saver with the settings as they stand.
 
 On Linux, XScreenSaver's settings dialog has the most used ones, and on macOS **Options…**
 in System Settings does. All of them are in a settings file there, which `asciiss list`
@@ -126,7 +124,7 @@ describes, and your own picture-tube profiles go in it too.
 
 1. Download `AsciiSS.scr` from [Releases](https://github.com/em0g/ascii-scr/releases/latest).
 2. Right-click the file and choose **Install**. You can also copy it to
-   `C:\Windows\System32` and choose *ASCII-skärmsläckare* under
+   `C:\Windows\System32` and choose *AsciiSS* under
    **Settings → Personalization → Lock screen → Screen saver**.
 3. **Settings…** in the same dialog opens the settings panel.
 
@@ -169,7 +167,7 @@ sudo make install     # /usr/local/bin/asciiss, and XScreenSaver's settings for 
 make xscreensaver     # puts it in your own list, in ~/.xscreensaver
 ```
 
-Then choose *ASCII-skärmsläckare* in `xscreensaver-settings`. Its **Settings** dialog has
+Then choose *ASCII Screen Saver* in `xscreensaver-settings`. Its **Settings** dialog has
 the animation, the picture-tube profile, the shader and the tube's main effects. Adding it
 to your list needs `~/.xscreensaver`, which `xscreensaver-settings` writes once you have
 changed a setting in it.
@@ -183,7 +181,7 @@ It also runs on its own:
 | `asciiss -root` | on the desktop's root window, as XScreenSaver runs it |
 | `asciiss config` | writes every setting to `~/.config/asciiss/settings.ini` and says where it is |
 | `asciiss list` | every setting, its value and what it can be |
-| `asciiss help` | the rest, such as `-anim shadertoy`, `-profile "Grön fosfor"` and `-set tube.bloom=0.8` |
+| `asciiss help` | the rest, such as `-anim shadertoy`, `-profile "Green phosphor"` and `-set tube.bloom=0.8` |
 
 There is no music on Linux. Without a C compiler, `make AOT=0` builds a program that
 carries .NET with it instead.
@@ -214,14 +212,13 @@ make install          # into ~/Library/Screen Savers
 ```
 
 Either way, then open **System Settings → Wallpaper → Screen Saver…**, choose **Custom**, and pick
-*ASCII-skärmsläckare* under **Other** at the bottom of the list. On macOS 13 it is
+*ASCII Screen Saver* under **Other** at the bottom of the list. On macOS 13 it is
 **System Settings → Screen Saver**.
 
 **Options…** opens a small window. It has the animation, the picture-tube profile, the
 shader, whether the shaders take turns, and the reef's music and status line. The rest is
-in the settings file, which **Visa inställningsfilen** (show the settings file) shows in
-Finder. Because macOS runs screen savers in a sandbox, the file is in its container, under
-`~/Library/Containers`.
+in the settings file, which **Show the Settings File** shows in Finder. Because macOS runs
+screen savers in a sandbox, the file is in its container, under `~/Library/Containers`.
 
 The picture tube is drawn with OpenGL 4.1. Where the graphics card cannot be used, Apple's
 software renderer draws it instead, more slowly.

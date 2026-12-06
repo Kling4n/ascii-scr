@@ -13,7 +13,7 @@
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Version>1.2.0</Version>
-    <Product>ASCII-skärmsläckare</Product>
+    <Product>ASCII Screen Saver</Product>
     <Description>Animations drawn in characters, on a picture tube</Description>
     <Copyright>MIT license; ASCII Reef (c) 2026 a0s</Copyright>
     <ApplicationIcon>Resources\AsciiSS.ico</ApplicationIcon>

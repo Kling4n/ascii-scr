@@ -7,7 +7,7 @@ using System.IO;
 
 namespace AsciiSS
 {
-    /// <summary>Settings as text, in groups with a path: "tube", "reef", "profiles/Grön fosfor".
+    /// <summary>Settings as text, in groups with a path: "tube", "reef", "profiles/Green phosphor".
     /// The registry on Windows, a file elsewhere.</summary>
     public interface ISettingsStore
     {

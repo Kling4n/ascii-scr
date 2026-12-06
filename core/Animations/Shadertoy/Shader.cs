@@ -91,20 +91,20 @@ namespace AsciiSS.Shadertoy
             }
             catch (Exception e)
             {
-                throw new FormatException("Det är inte JSON som går att läsa: " + e.Message);
+                throw new FormatException("This is not JSON that can be read: " + e.Message);
             }
             if (root is List<object> arr && arr.Count > 0) root = arr[0];
-            var top = root as IDictionary<string, object> ?? throw new FormatException("Det finns ingen shader i den JSON:en.");
+            var top = root as IDictionary<string, object> ?? throw new FormatException("There is no shader in that JSON.");
             string error = Str(top, "Error");
-            if (error != null) throw new FormatException("Shadertoy svarade: " + error);
+            if (error != null) throw new FormatException("Shadertoy answered: " + error);
             var s = Obj(top, "Shader") ?? top;
             var info = Obj(s, "info");
-            if (!List(s, "renderpass").Any()) throw new FormatException("Det finns inga pass (renderpass) i den JSON:en.");
+            if (!List(s, "renderpass").Any()) throw new FormatException("There are no passes (renderpass) in that JSON.");
 
             var shader = new Shader
             {
                 Id = Str(info, "id") ?? "",
-                Name = Str(info, "name") ?? "Namnlös",
+                Name = Str(info, "name") ?? "Untitled",
                 Author = Str(info, "username") ?? "",
                 Description = Str(info, "description") ?? "",
             };
@@ -160,7 +160,7 @@ namespace AsciiSS.Shadertoy
                 }
                 shader.Passes.Add(pass);
             }
-            if (shader.Image == null) throw new FormatException("Shadern har inget Image-pass.");
+            if (shader.Image == null) throw new FormatException("The shader has no Image pass.");
             return shader;
         }
 
@@ -168,8 +168,8 @@ namespace AsciiSS.Shadertoy
         /// iChannel0 to 3 in the order A to D, and a channel with no buffer reads noise.</summary>
         public static Shader FromCode(string name, string image, string common = null, string[] buffers = null)
         {
-            if (string.IsNullOrWhiteSpace(image)) throw new FormatException("Image-fliken är tom.");
-            var s = new Shader { Name = string.IsNullOrWhiteSpace(name) ? "Egen shader" : name.Trim(), Origin = "inklistrad kod" };
+            if (string.IsNullOrWhiteSpace(image)) throw new FormatException("The Image tab is empty.");
+            var s = new Shader { Name = string.IsNullOrWhiteSpace(name) ? "My shader" : name.Trim(), Origin = "pasted code" };
             var letters = new List<string>();
             if (buffers != null)
             {
@@ -433,8 +433,8 @@ namespace AsciiSS.Shadertoy
         /// <summary>Fetches a shader with Shadertoy's API. Throws with a message for the panel when that cannot be done.</summary>
         public static Shader Fetch(string link, string key)
         {
-            string id = IdOf(link) ?? throw new ArgumentException("Det ser inte ut som en länk till en shader på Shadertoy, som https://www.shadertoy.com/view/XsXXDn.");
-            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Det behövs en API-nyckel från Shadertoy för att hämta shaders därifrån.");
+            string id = IdOf(link) ?? throw new ArgumentException("That does not look like a link to a shader on Shadertoy, such as https://www.shadertoy.com/view/XsXXDn.");
+            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("An API key from Shadertoy is needed to fetch shaders from there.");
             string body;
             HttpStatusCode status;
             try
@@ -443,24 +443,24 @@ namespace AsciiSS.Shadertoy
             }
             catch (WebException e)
             {
-                throw new Exception("Kunde inte nå Shadertoy: " + e.Message);
+                throw new Exception("Could not reach Shadertoy: " + e.Message);
             }
             if (body == null)
             {
                 throw new Exception(status == HttpStatusCode.Forbidden
-                    ? "Shadertoy nekade hämtningen (403). Antingen gäller inte nyckeln, eller så släpper webbplatsen inte in program som det här just nu. "
-                      + "Klistra in koden i stället."
-                    : "Shadertoy svarade " + (int)status + " " + status + ".");
+                    ? "Shadertoy refused the download (403). Either the key is not valid, or the site is not letting programs like this one in just now. "
+                      + "Paste the code instead."
+                    : "Shadertoy answered " + (int)status + " " + status + ".");
             }
             Shader s;
             try
             {
                 s = Shader.FromJson(body);
             }
-            catch (FormatException e) when (e.Message.Contains("Shadertoy svarade"))
+            catch (FormatException e) when (e.Message.Contains("Shadertoy answered"))
             {
                 throw new Exception(e.Message.Contains("Shader not found")
-                    ? "Shadertoy lämnar inte ut den shadern via API:t. Bara shaders som skaparen har satt till \"Public + API\" går att hämta så. Klistra in koden i stället."
+                    ? "Shadertoy does not hand out that shader through its API. Only shaders their author has set to \"Public + API\" can be fetched that way. Paste the code instead."
                     : e.Message);
             }
             s.Origin = "shadertoy.com/view/" + id;

@@ -13,84 +13,84 @@ namespace AsciiSS
 
     public static class Tube
     {
-        public const string Effects = "Effekter", Screen = "Skärm", Colours = "Färger", Letters = "Tecken", Speed = "Prestanda";
+        public const string Effects = "Effects", Screen = "Screen", Colours = "Colors", Letters = "Characters", Speed = "Performance";
 
         static bool Framed(Values v) => v.Float("frameSize") > 0;
 
-        public static readonly Section Section = new Section("tube", "Bildrör", new Option[]
+        public static readonly Section Section = new Section("tube", "Picture tube", new Option[]
         {
             // effects
-            new Slider { Page = Effects, Key = "bloom", Label = "Glöd", Value = 0.6f,
-                Help = "Ett mjukt sken runt allt som lyser, som när ljuset sprids i glaset." },
-            new Slider { Page = Effects, Key = "burnIn", Label = "Efterglöd", Value = 0.4f,
-                Help = "Ljuset dröjer kvar en stund efter att det flyttat sig, som i fosforn på ett bildrör." },
-            new Slider { Page = Effects, Key = "staticNoise", Label = "Brus", Value = 0.1f,
-                Help = "Snö i bilden, mest mitt på skärmen." },
-            new Slider { Page = Effects, Key = "jitter", Label = "Darrning", Value = 0,
-                Help = "Bilden darrar en aning, punkt för punkt." },
-            new Slider { Page = Effects, Key = "glowLine", Label = "Ljuslinje", Value = 0.2f,
-                Help = "Ett ljust band som sveper nerför skärmen gång på gång." },
-            new Slider { Page = Effects, Key = "flickering", Label = "Flimmer", Value = 0.1f,
-                Help = "Ljusstyrkan fladdrar från bild till bild." },
-            new Slider { Page = Effects, Key = "horizontalSync", Label = "Horisontell synk", Value = 0,
-                Help = "Bilden rycker ibland i sidled, som när synken på en gammal tv inte riktigt håller." },
-            new Slider { Page = Effects, Key = "rgbShift", Label = "Färgförskjutning", Value = 0.15f,
-                Help = "Rött, grönt och blått hamnar en aning isär i sidled." },
-            new Slider { Page = Effects, Key = "ambientLight", Label = "Omgivningsljus", Value = 0.15f,
-                Help = "Ljus från rummet som speglas i glaset och lyser upp ramen." },
-            new Slider { Page = Effects, Key = "frameShininess", Label = "Ramens glans", Value = 0.3f, EnabledWhen = Framed,
-                Help = "Hur mycket av skärmens ljus som speglas i ramen. Syns bara med en ram." },
+            new Slider { Page = Effects, Key = "bloom", Label = "Bloom", Value = 0.6f,
+                Help = "A soft glow around everything that is lit, as when light spreads in the glass." },
+            new Slider { Page = Effects, Key = "burnIn", Label = "Burn-in", Value = 0.4f,
+                Help = "Light lingers for a while after it has moved on, as in the phosphor of a picture tube." },
+            new Slider { Page = Effects, Key = "staticNoise", Label = "Static noise", Value = 0.1f,
+                Help = "Snow in the picture, most of it in the middle of the screen." },
+            new Slider { Page = Effects, Key = "jitter", Label = "Jitter", Value = 0,
+                Help = "The picture trembles a little, point by point." },
+            new Slider { Page = Effects, Key = "glowLine", Label = "Glow line", Value = 0.2f,
+                Help = "A bright band that sweeps down the screen again and again." },
+            new Slider { Page = Effects, Key = "flickering", Label = "Flickering", Value = 0.1f,
+                Help = "The brightness flutters from frame to frame." },
+            new Slider { Page = Effects, Key = "horizontalSync", Label = "Horizontal sync", Value = 0,
+                Help = "The picture now and then jerks sideways, as when the sync of an old TV does not quite hold." },
+            new Slider { Page = Effects, Key = "rgbShift", Label = "RGB shift", Value = 0.15f,
+                Help = "Red, green and blue drift a little apart sideways." },
+            new Slider { Page = Effects, Key = "ambientLight", Label = "Ambient light", Value = 0.15f,
+                Help = "Light from the room, reflected in the glass and lighting up the frame." },
+            new Slider { Page = Effects, Key = "frameShininess", Label = "Frame shininess", Value = 0.3f, EnabledWhen = Framed,
+                Help = "How much of the screen's light the frame reflects. Shows only with a frame." },
 
             // the screen
-            new Slider { Page = Screen, Key = "brightness", Label = "Ljusstyrka", Value = 0.5f,
-                Help = "Hela bildens ljusstyrka. Mitt på skalan är bilden som animationen ritar den." },
-            new Slider { Page = Screen, Key = "contrast", Label = "Kontrast", Value = 1,
-                Help = "Med lägre kontrast blir det svarta ljusare och tecknen svagare, som på ett gammalt bildrör." },
-            new Choice { Page = Screen, Key = "rasterization", Label = "Rastrering", Value = "scanlines",
-                Items = new[] { ("none", "Ingen"), ("scanlines", "Scanlinjer"), ("pixels", "Pixlar"), ("subpixels", "Subpixlar") },
-                Help = "Mönstret som skärmen ritas i: inget, linjer som elektronstrålen drar, synliga bildpunkter, "
-                    + "eller bildpunkter delade i rött, grönt och blått." },
-            new Slider { Page = Screen, Key = "frameSize", Label = "Ram", Value = 0,
-                Help = "En ram runt skärmen, som på en gammal tv eller bildskärm." },
-            new Slider { Page = Screen, Key = "margin", Label = "Marginal", Value = 0,
-                Help = "En mörk kant mellan ramen och bilden." },
-            new Slider { Page = Screen, Key = "radius", Label = "Hörnradie", Value = 0,
-                Help = "Hur runda skärmens hörn är." },
+            new Slider { Page = Screen, Key = "brightness", Label = "Brightness", Value = 0.5f,
+                Help = "The brightness of the whole picture. In the middle of the scale the picture is as the animation draws it." },
+            new Slider { Page = Screen, Key = "contrast", Label = "Contrast", Value = 1,
+                Help = "With less contrast the black gets lighter and the characters fainter, as on an old picture tube." },
+            new Choice { Page = Screen, Key = "rasterization", Label = "Rasterization", Value = "scanlines",
+                Items = new[] { ("none", "None"), ("scanlines", "Scanlines"), ("pixels", "Pixels"), ("subpixels", "Subpixels") },
+                Help = "The pattern the screen is drawn in: none, the lines the electron beam draws, visible pixels, "
+                    + "or pixels split into red, green and blue." },
+            new Slider { Page = Screen, Key = "frameSize", Label = "Frame", Value = 0,
+                Help = "A frame around the screen, as on an old TV or monitor." },
+            new Slider { Page = Screen, Key = "margin", Label = "Margin", Value = 0,
+                Help = "A dark border between the frame and the picture." },
+            new Slider { Page = Screen, Key = "radius", Label = "Corner radius", Value = 0,
+                Help = "How round the screen's corners are." },
 
             // colours
-            new Slider { Page = Colours, Key = "chroma", Label = "Färg", Value = 1, Low = "en färg", High = "alla färger",
-                Help = "Längst till vänster lyser allt i teckenfärgen, som på en grön eller bärnstensfärgad skärm. "
-                    + "Längst till höger har bilden animationens egna färger." },
-            new Slider { Page = Colours, Key = "saturation", Label = "Blekning", Value = 0,
-                Help = "Drar teckenfärgen mot vitt." },
-            new ColorOption { Page = Colours, Key = "fontColor", Label = "Teckenfärg", Value = Color.White,
-                Help = "Färgen på det som lyser. Med alla färger påslagna färgar den bilden, så vitt ger animationens egna färger." },
-            new ColorOption { Page = Colours, Key = "backgroundColor", Label = "Bakgrund", Value = Color.Black,
-                Help = "Färgen på det som är släckt." },
-            new ColorOption { Page = Colours, Key = "frameColor", Label = "Ramfärg", Value = Color.FromArgb(52, 52, 56), EnabledWhen = Framed },
+            new Slider { Page = Colours, Key = "chroma", Label = "Color", Value = 1, Low = "one color", High = "all colors",
+                Help = "At the far left everything glows in the font color, as on a green or amber monitor. "
+                    + "At the far right the picture has the animation's own colors." },
+            new Slider { Page = Colours, Key = "saturation", Label = "Bleaching", Value = 0,
+                Help = "Draws the font color toward white." },
+            new ColorOption { Page = Colours, Key = "fontColor", Label = "Font color", Value = Color.White,
+                Help = "The color of what is lit. With all colors on, it tints the picture, so white gives the animation's own colors." },
+            new ColorOption { Page = Colours, Key = "backgroundColor", Label = "Background", Value = Color.Black,
+                Help = "The color of what is dark." },
+            new ColorOption { Page = Colours, Key = "frameColor", Label = "Frame color", Value = Color.FromArgb(52, 52, 56), EnabledWhen = Framed },
 
             // letters
-            new FontOption { Page = Letters, Key = "font", Label = "Typsnitt", Value = GlyphAtlas.DefaultFont,
-                Help = "Typsnittet som tecknen ritas med. Bara typsnitt där alla tecken är lika breda finns med." },
-            new Toggle { Page = Letters, Key = "pixelFont", Label = "Pixliga tecken", Value = false,
-                Help = "Skarpa tecken utan kantutjämning, i ett rutnät av 8 × 16 punkter som på en gammal dator." },
-            new Slider { Page = Letters, Key = "fontScaling", Label = "Storlek", Min = 0.6f, Max = 1.6f, Value = 1, Step = 0.05f,
-                Show = v => Percent(v), Help = "Större tecken ger färre tecken på skärmen." },
-            new Slider { Page = Letters, Key = "fontWidth", Label = "Bredd", Min = 0.7f, Max = 1.4f, Value = 1, Step = 0.05f,
-                Show = v => Percent(v), Help = "Hur breda tecknen är." },
-            new Slider { Page = Letters, Key = "lineSpacing", Label = "Radavstånd", Min = 0, Max = 0.5f, Value = 0, Step = 0.05f,
-                Show = v => "+" + Percent(v), Help = "Luft mellan raderna." },
+            new FontOption { Page = Letters, Key = "font", Label = "Font", Value = GlyphAtlas.DefaultFont,
+                Help = "The font the characters are drawn in. Only fonts whose characters are all the same width are listed." },
+            new Toggle { Page = Letters, Key = "pixelFont", Label = "Pixel font", Value = false,
+                Help = "Sharp characters without anti-aliasing, on a grid of 8 × 16 dots as on an old computer." },
+            new Slider { Page = Letters, Key = "fontScaling", Label = "Size", Min = 0.6f, Max = 1.6f, Value = 1, Step = 0.05f,
+                Show = v => Percent(v), Help = "Larger characters mean fewer of them on the screen." },
+            new Slider { Page = Letters, Key = "fontWidth", Label = "Width", Min = 0.7f, Max = 1.4f, Value = 1, Step = 0.05f,
+                Show = v => Percent(v), Help = "How wide the characters are." },
+            new Slider { Page = Letters, Key = "lineSpacing", Label = "Line spacing", Min = 0, Max = 0.5f, Value = 0, Step = 0.05f,
+                Show = v => "+" + Percent(v), Help = "Room between the lines." },
 
             // how much work it is
-            new Choice { Page = Speed, Key = "fps", Label = "Bilder per sekund", Value = "30", InProfile = false,
+            new Choice { Page = Speed, Key = "fps", Label = "Frames per second", Value = "30", InProfile = false,
                 Items = new[] { ("20", "20"), ("30", "30"), ("60", "60") },
-                Help = "Hur ofta bilden ritas om. Färre bilder sparar ström." },
-            new Slider { Page = Speed, Key = "textureQuality", Label = "Texturkvalitet", Min = 0.25f, Max = 1, Value = 1, InProfile = false,
-                Show = v => Percent(v), Help = "Bilden ritas i den här upplösningen och skalas sedan upp till skärmen." },
-            new Slider { Page = Speed, Key = "bloomQuality", Label = "Glödens kvalitet", Min = 0.1f, Max = 1, Value = 1, InProfile = false,
-                Show = v => Percent(v), Help = "Lägre kvalitet räknar ut glöden i lägre upplösning." },
-            new Slider { Page = Speed, Key = "burnInQuality", Label = "Efterglödens kvalitet", Min = 0.1f, Max = 1, Value = 0.5f, InProfile = false,
-                Show = v => Percent(v), Help = "Lägre kvalitet sparar efterglöden i lägre upplösning, så att den blir suddigare." },
+                Help = "How often the picture is drawn. Fewer frames save power." },
+            new Slider { Page = Speed, Key = "textureQuality", Label = "Texture quality", Min = 0.25f, Max = 1, Value = 1, InProfile = false,
+                Show = v => Percent(v), Help = "The picture is drawn at this resolution, then scaled up to the screen." },
+            new Slider { Page = Speed, Key = "bloomQuality", Label = "Bloom quality", Min = 0.1f, Max = 1, Value = 1, InProfile = false,
+                Show = v => Percent(v), Help = "Lower quality works the bloom out at a lower resolution." },
+            new Slider { Page = Speed, Key = "burnInQuality", Label = "Burn-in quality", Min = 0.1f, Max = 1, Value = 0.5f, InProfile = false,
+                Show = v => Percent(v), Help = "Lower quality keeps the burn-in at a lower resolution, so that it is blurrier." },
         });
 
         static string Percent(float v) => Math.Round(v * 100).ToString(CultureInfo.InvariantCulture) + " %";
@@ -179,7 +179,7 @@ namespace AsciiSS
         /// <summary>Settings as text, by key; the ones left out are as they are to begin with.</summary>
         public Dictionary<string, string> Settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public override string ToString() => BuiltIn ? Name : Name + " (egen)";
+        public override string ToString() => BuiltIn ? Name : Name + " (custom)";
 
         /// <summary>Every setting of the profile into <paramref name="tube"/>; the ones not part of a profile stay.</summary>
         public void ApplyTo(Values tube)
@@ -209,29 +209,51 @@ namespace AsciiSS
         public static readonly IReadOnlyList<Profile> BuiltIns = new[]
         {
             Make("Standard"),
-            Make("Grön fosfor",
+            Make("Green phosphor",
                 ("chroma", "0"), ("fontColor", "#33FF66"), ("backgroundColor", "#010A04"), ("saturation", "0.15"),
                 ("contrast", "0.9"), ("bloom", "0.75"), ("burnIn", "0.5"), ("staticNoise", "0.12"), ("glowLine", "0.25"),
                 ("rgbShift", "0")),
-            Make("Bärnsten",
+            Make("Amber",
                 ("chroma", "0"), ("fontColor", "#FFA817"), ("backgroundColor", "#0A0500"), ("saturation", "0.1"),
                 ("contrast", "0.9"), ("bloom", "0.7"), ("burnIn", "0.55"), ("staticNoise", "0.12"), ("glowLine", "0.25"),
                 ("rgbShift", "0")),
-            Make("Vit fosfor",
+            Make("White phosphor",
                 ("chroma", "0"), ("fontColor", "#DCE8FF"), ("backgroundColor", "#04060A"), ("saturation", "0.1"),
                 ("contrast", "0.92"), ("bloom", "0.6"), ("burnIn", "0.45"), ("staticNoise", "0.15"), ("rgbShift", "0")),
-            Make("Gammal färg-tv",
+            Make("Old color TV",
                 ("chroma", "0.85"), ("contrast", "0.85"), ("rgbShift", "0.45"), ("jitter", "0.15"), ("horizontalSync", "0.15"),
                 ("staticNoise", "0.25"), ("glowLine", "0.35"), ("flickering", "0.2"), ("bloom", "0.7"), ("burnIn", "0.45"),
                 ("frameSize", "0.35"), ("margin", "0.3"), ("radius", "0.35"), ("ambientLight", "0.3"), ("frameShininess", "0.4"),
                 ("rasterization", "subpixels")),
-            Make("Pixlig",
+            Make("Pixelated",
                 ("pixelFont", "1"), ("rasterization", "pixels"), ("fontScaling", "1.3"), ("bloom", "0.5"), ("rgbShift", "0"),
                 ("staticNoise", "0.06")),
-            Make("Ren bild",
+            Make(Clean,
                 ("bloom", "0"), ("burnIn", "0"), ("staticNoise", "0"), ("glowLine", "0"), ("flickering", "0"), ("rgbShift", "0"),
                 ("ambientLight", "0"), ("rasterization", "none")),
         };
+
+        /// <summary>The profile with no effects, which -flat picks.</summary>
+        public const string Clean = "Clean picture";
+
+        /// <summary>The built-in profiles' names from when the program was in Swedish, so that
+        /// command lines and XScreenSaver settings written then still find them.</summary>
+        static readonly Dictionary<string, string> OldNames = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase)
+        {
+            ["Grön fosfor"] = "Green phosphor", ["Bärnsten"] = "Amber", ["Vit fosfor"] = "White phosphor",
+            ["Gammal färg-tv"] = "Old color TV", ["Pixlig"] = "Pixelated", ["Ren bild"] = Clean,
+        };
+
+        /// <summary>Every profile: the built-in ones, then the user's.</summary>
+        public static IEnumerable<Profile> All() => BuiltIns.Concat(Users());
+
+        /// <summary>The profile with this name, the case not mattering, or null; a built-in one also by its old Swedish name.</summary>
+        public static Profile Find(string name)
+        {
+            var all = All().ToList();
+            return all.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.CurrentCultureIgnoreCase))
+                ?? (name != null && OldNames.TryGetValue(name, out string now) ? BuiltIns.First(p => p.Name == now) : null);
+        }
 
         const string UserPath = "profiles";
 
@@ -283,14 +305,14 @@ namespace AsciiSS
             }
             catch (Exception)
             {
-                throw new FormatException("Filen är inte en profil.");
+                throw new FormatException("The file is not a profile.");
             }
             if (o == null || !(o.TryGetValue("format", out object f) && (f as string) == Format)
                 || !(o.TryGetValue("settings", out object s) && s is Dictionary<string, object> settings))
             {
-                throw new FormatException("Filen är inte en profil.");
+                throw new FormatException("The file is not a profile.");
             }
-            var p = new Profile { Name = o.TryGetValue("name", out object n) && n is string name && name.Trim().Length > 0 ? name.Trim() : "Importerad" };
+            var p = new Profile { Name = o.TryGetValue("name", out object n) && n is string name && name.Trim().Length > 0 ? name.Trim() : "Imported" };
             foreach (var kv in settings)
             {
                 if (kv.Value != null) p.Settings[kv.Key] = Convert.ToString(kv.Value, CultureInfo.InvariantCulture);

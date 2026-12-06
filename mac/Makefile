@@ -75,7 +75,7 @@ install: $(SAVER)
 	@# the host processes hold on to the old code until they are restarted
 	-killall legacyScreenSaver WallpaperAgent 2>/dev/null; true
 	@echo "installed to $(INSTALL_DIR)/$(NAME).saver"
-	@echo "choose ASCII-skärmsläckare in System Settings > Screen Saver"
+	@echo "choose ASCII Screen Saver in System Settings > Screen Saver"
 
 uninstall:
 	rm -rf "$(INSTALL_DIR)/$(NAME).saver"

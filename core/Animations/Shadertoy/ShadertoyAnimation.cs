@@ -14,60 +14,60 @@ namespace AsciiSS.Shadertoy
         public override string Id => "shadertoy";
         public override string Name => "Shadertoy";
         public override string Description =>
-            "Shaders från shadertoy.com, eller några som följer med, ritade i tecken. Shadern körs på grafikkortet, "
-            + "och varje ruta får det tecken vars form bäst liknar bilden där.";
+            "Shaders from shadertoy.com, or some that come along, drawn in characters. The shader runs on the graphics card, "
+            + "and each cell gets the character whose shape is most like the picture there.";
 
         static readonly Option[] options =
         {
             new CustomOption
             {
                 Key = "shader", Label = "Shader", Value = "former",
-                Help = "Vilken shader som visas. Lägg till fler från Shadertoy med knapparna under listan.",
+                Help = "Which shader is shown. Add more from Shadertoy with the buttons under the list.",
             },
             new Toggle
             {
-                Key = "rotate", Label = "Visa alla i tur och ordning", Value = false,
-                Help = "Byter till nästa shader i listan efter en stund, i stället för att visa samma hela tiden.",
+                Key = "rotate", Label = "Show them all in turn", Value = false,
+                Help = "Moves on to the next shader in the list after a while, instead of showing the same one all the time.",
             },
             new Slider
             {
-                Key = "minutes", Label = "Byt efter", Min = 1, Max = 30, Step = 1, Value = 3,
+                Key = "minutes", Label = "Switch after", Min = 1, Max = 30, Step = 1, Value = 3,
                 Show = v => Math.Round(v) + " min", EnabledWhen = v => v.Bool("rotate"),
             },
             new Slider
             {
-                Key = "speed", Label = "Hastighet", Min = 0.25f, Max = 2, Value = 1,
+                Key = "speed", Label = "Speed", Min = 0.25f, Max = 2, Value = 1,
                 Show = v => v.ToString("0.##", CultureInfo.CurrentCulture) + " ×",
-                Help = "Hur fort tiden går i shadern.",
+                Help = "How fast time goes in the shader.",
             },
             new Choice
             {
-                Key = "glyphs", Label = "Välj efter", Value = "shape", Group = "Tecken",
-                Items = new[] { ("shape", "Form och ljus"), ("ramp", "Bara ljus") },
-                Help = "Form och ljus: där bilden har en kant eller en linje blir det tecknet som har samma form, som / \\ | _ ( ). "
-                    + "Bara ljus: tecknen går från glesa till täta efter hur ljust det är, som . : + # @.",
+                Key = "glyphs", Label = "Choose by", Value = "shape", Group = "Characters",
+                Items = new[] { ("shape", "Shape and light"), ("ramp", "Light only") },
+                Help = "Shape and light: where the picture has an edge or a line, it gets the character of the same shape, such as / \\ | _ ( ). "
+                    + "Light only: the characters go from sparse to dense with how light it is, such as . : + # @.",
             },
             new Choice
             {
-                Key = "charset", Label = "Urval", Value = "mixed",
-                Items = new[] { ("mixed", "Tecken och några bokstäver"), ("symbols", "Bara tecken"), ("all", "Alla, även siffror och bokstäver") },
+                Key = "charset", Label = "Character set", Value = "mixed",
+                Items = new[] { ("mixed", "Symbols and a few letters"), ("symbols", "Symbols only"), ("all", "All, digits and letters too") },
             },
             new Slider
             {
-                Key = "contrast", Label = "Kontrast", Min = 0.5f, Max = 2.5f, Value = 1.2f,
+                Key = "contrast", Label = "Contrast", Min = 0.5f, Max = 2.5f, Value = 1.2f,
                 Show = v => v.ToString("0.0", CultureInfo.CurrentCulture),
-                Help = "Högre gör det mörka mörkare och det ljusa ljusare innan tecknen väljs, så att formerna framträder mer.",
+                Help = "Higher makes the dark darker and the light lighter before the characters are chosen, so that the shapes stand out more.",
             },
             new Slider
             {
-                Key = "colour", Label = "Färgstyrka", Min = 0.5f, Max = 3, Value = 1.6f,
+                Key = "colour", Label = "Color strength", Min = 0.5f, Max = 3, Value = 1.6f,
                 Show = v => v.ToString("0.0", CultureInfo.CurrentCulture),
-                Help = "Hur starkt tecknen lyser i bildens färger. Tecknen täcker bara en del av rutan, så de behöver lysa starkare än bilden.",
+                Help = "How brightly the characters glow in the picture's colors. A character covers only part of its cell, so it needs to glow brighter than the picture.",
             },
             new Slider
             {
-                Key = "backlight", Label = "Bakgrund", Value = 0.25f, Low = "bara tecken", High = "hela bilden",
-                Help = "Hur mycket av bilden som lyser mellan tecknen. Längst till vänster syns bara tecknen.",
+                Key = "backlight", Label = "Background", Value = 0.25f, Low = "characters only", High = "the whole picture",
+                Help = "How much of the picture glows between the characters. At the far left only the characters show.",
             },
         };
 
@@ -169,7 +169,7 @@ namespace AsciiSS.Shadertoy
             }
             if (gpu == null)
             {
-                Message("Shadertoy behöver ett grafikkort med OpenGL 3.3.", gpuError);
+                Message("Shadertoy needs a graphics card with OpenGL 3.3.", gpuError);
                 return;
             }
             int changes = Library.Changes;
@@ -190,14 +190,14 @@ namespace AsciiSS.Shadertoy
                 }
                 catch (Exception e)
                 {
-                    failure = "\"" + s.Name + "\" gick inte att köra.\n\n" + e.Message;
+                    failure = "\"" + s.Name + "\" could not be run.\n\n" + e.Message;
                     Status[id] = e.Message;
                     Log.Write("shadertoy " + id + ": " + e.Message.Replace("\n", " / "));
                 }
             }
             if (runner == null)
             {
-                Message(failure ?? "Shadern gick inte att köra.", null);
+                Message(failure ?? "The shader could not be run.", null);
                 return;
             }
             byte[] px = runner.Draw(shaderTime, step);
