@@ -1,0 +1,110 @@
+# The downloads for Linux and macOS, built when a release tag (asciiss-v1.2.0, say) is
+# pushed, and put on a draft release with that tag. The Windows .scr is built and added to
+# it by hand, as before, and the release published once it has been looked over.
+name: Release
+
+on:
+  push:
+    tags: ['asciiss-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    # built on an older system, so that it runs on older ones too (glibc 2.35 and later)
+    container: ubuntu:22.04
+    env:
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git make clang zlib1g-dev libicu70 binutils
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        working-directory: unix
+        run: make
+
+      - name: Try it
+        working-directory: unix
+        run: |
+          bin/asciiss help | head -3
+          bin/asciiss text 2 | head -12
+          echo "needs glibc $(objdump -T bin/asciiss | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+
+      - name: Pack
+        run: |
+          v=${GITHUB_REF_NAME#asciiss-v}
+          d=asciiss-$v-linux-${{ matrix.arch }}
+          mkdir -p $d
+          cp unix/bin/asciiss unix/asciiss.xml unix/xscreensaver-add.sh LICENSE $d/
+          tar czf $d.tar.gz $d
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}
+          path: asciiss-*.tar.gz
+
+  macos:
+    runs-on: macos-26
+    env:
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the .saver, for Apple silicon and Intel
+        working-directory: mac
+        run: |
+          make zip
+          lipo -info build/AsciiSS.saver/Contents/MacOS/AsciiSS build/AsciiSS.saver/Contents/Frameworks/asciiss.dylib
+          codesign --verify --deep --strict build/AsciiSS.saver
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: mac/build/AsciiSS.saver.zip
+
+  draft:
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: A draft release with the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "ASCII screen saver ${GITHUB_REF_NAME#asciiss-v}" \
+            --notes "Draft: the Windows .scr and the notes are added by hand." \
+            *

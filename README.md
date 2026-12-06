@@ -13,9 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download AsciiSS.scr</b></a> for Windows
-  &nbsp;·&nbsp; <a href="#linux">Linux</a>
-  &nbsp;·&nbsp; <a href="#macos">macOS</a>
+  <a href="https://github.com/em0g/ascii-scr/releases/latest"><b>Download</b></a> for Windows, Linux and macOS
+  &nbsp;·&nbsp; Install on <a href="#windows">Windows</a>, <a href="#linux">Linux</a>, <a href="#macos">macOS</a>
   &nbsp;·&nbsp; <a href="windows/README.md">Full documentation</a>
 </p>
 
@@ -144,12 +143,23 @@ To build it yourself, run `dotnet build -c Release` in `windows`. The result is
 ### Linux
 
 On Linux it is a program for X11, and a screen saver for
-[XScreenSaver](https://www.jwz.org/xscreensaver/). There is no package yet, so it is built
-from source. You need:
+[XScreenSaver](https://www.jwz.org/xscreensaver/). It needs OpenGL 3.3, which Mesa has,
+fontconfig, ICU, and glibc 2.35 or later.
 
-- OpenGL 3.3, which Mesa has, and fontconfig.
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download).
-- gcc or clang, because the program is compiled to native code.
+Download `asciiss-…-linux-x64.tar.gz`, or `-linux-arm64`, from
+[Releases](https://github.com/em0g/ascii-scr/releases/latest), and install it:
+
+```sh
+tar xzf asciiss-*-linux-x64.tar.gz
+cd asciiss-*-linux-x64
+sudo install -m755 asciiss /usr/local/bin/
+sudo install -m644 asciiss.xml /usr/share/xscreensaver/config/   # XScreenSaver's settings for it
+sh xscreensaver-add.sh                                          # puts it in your own list, in ~/.xscreensaver
+```
+
+To build it from source instead, you need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) and gcc or clang, because the program
+is compiled to native code:
 
 ```sh
 git clone https://github.com/em0g/ascii-scr.git
@@ -160,9 +170,9 @@ make xscreensaver     # puts it in your own list, in ~/.xscreensaver
 ```
 
 Then choose *ASCII-skärmsläckare* in `xscreensaver-settings`. Its **Settings** dialog has
-the animation, the picture-tube profile, the shader and the tube's main effects.
-`make xscreensaver` needs `~/.xscreensaver`, which `xscreensaver-settings` writes once you
-have changed a setting in it.
+the animation, the picture-tube profile, the shader and the tube's main effects. Adding it
+to your list needs `~/.xscreensaver`, which `xscreensaver-settings` writes once you have
+changed a setting in it.
 
 It also runs on its own:
 
@@ -181,9 +191,21 @@ carries .NET with it instead.
 ### macOS
 
 On macOS it is a `.saver` for System Settings, for Apple silicon and Intel, on macOS 13
-or later. There is no download yet, so it is built from source. You need the Xcode
-Command Line Tools (`xcode-select --install`) and the
-[.NET 10 SDK](https://dotnet.microsoft.com/download).
+or later.
+
+Download `AsciiSS.saver.zip` from
+[Releases](https://github.com/em0g/ascii-scr/releases/latest) and unpack it. The `.saver`
+is not notarized by Apple, so macOS will not open it as it comes from the web. Take away
+the mark the download put on it first, in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine ~/Downloads/AsciiSS.saver
+```
+
+Then double-click `AsciiSS.saver` to install it.
+
+To build it from source instead, you need the Xcode Command Line Tools
+(`xcode-select --install`) and the [.NET 10 SDK](https://dotnet.microsoft.com/download):
 
 ```sh
 git clone https://github.com/em0g/ascii-scr.git
@@ -191,7 +213,7 @@ cd ascii-scr/mac
 make install          # into ~/Library/Screen Savers
 ```
 
-Then open **System Settings → Wallpaper → Screen Saver…**, choose **Custom**, and pick
+Either way, then open **System Settings → Wallpaper → Screen Saver…**, choose **Custom**, and pick
 *ASCII-skärmsläckare* under **Other** at the bottom of the list. On macOS 13 it is
 **System Settings → Screen Saver**.
 
@@ -205,7 +227,7 @@ The picture tube is drawn with OpenGL 4.1. Where the graphics card cannot be use
 software renderer draws it instead, more slowly.
 
 The `.saver` is signed ad hoc and not notarized. A copy you build yourself opens without
-a warning, but one copied from another Mac is stopped by Gatekeeper.
+a warning; a downloaded one needs the `xattr` command above.
 
 Other things `make` can do in `mac`:
 
